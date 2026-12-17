@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
+<script>if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('embed')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MFL Arena powered by Quarry Studios</title>
 <meta name="claude:search" content="Interactive 3D dollhouse of an MMA event layout inside a two-level arena hall, with an octagon cage, seating sections A to G, a balcony of round tables and suites. Spin and zoom the model, hide the balcony, or click any seat to drop to eye level and look around. Open floor areas for sponsor activations are outlined in green with their size, and the production area in red. Dark arena styling in black, white, red and neon green; a seat-view or venue-preview tool.">
@@ -120,6 +121,23 @@ button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:7
 @media (max-width:760px){#card{right:8px;left:8px;width:auto;top:auto;bottom:calc(42% + 16px)}}
 </style>
 <style>
+/* embedded on fightmfl.com (?embed=1): the controls sit in a dock under the 3D view instead of over it */
+.embed{--dock:300px}
+.embed body{background:#000}
+.embed #c{inset:0 0 auto 0;height:calc(100% - var(--dock))}
+.embed #panel{left:0;right:0;bottom:0;top:auto;width:auto;height:var(--dock);max-height:none;overflow:hidden;border:0;border-top:1px solid var(--line);border-radius:0;background:#000;backdrop-filter:none;padding:12px 16px 14px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px}
+.embed #panel h2{font-size:16px}
+.embed #panel button,.embed #panel select{min-height:34px;font-size:13px}
+.embed .dbar{display:flex;flex-wrap:wrap;gap:6px}
+.embed .dbar .row{display:contents}
+.embed .dbar button{flex:0 1 auto;width:auto;padding:0 12px}
+.embed .dcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;min-height:0}
+.embed .dcols>*{min-height:0;overflow-y:auto;align-content:start;padding-right:4px}
+.embed .dstack{display:grid;gap:14px;align-content:start}
+.embed .zl button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.embed #hint{display:none}
+.embed #card{max-height:calc(100% - var(--dock) - 28px);overflow:auto}
+@media (max-width:760px){.embed{--dock:52%}.embed .dcols{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:82%;overflow-x:auto}.embed #card{top:auto;bottom:calc(var(--dock) + 10px);max-height:calc(100% - var(--dock) - 20px)}}
 </style>
 <section id="card" aria-live="polite">
   <div class="big" id="cT"></div>
@@ -546,8 +564,17 @@ function setLang(l) {
 $('lang').onclick = e => { const b = e.target.closest('button'); if (b) setLang(b.dataset.l); };
 setLang(LANG);
 
+if (document.documentElement.classList.contains('embed')) {
+  const P = $('panel'), up = id => $(id).parentElement;
+  const bar = document.createElement('div'), cols = document.createElement('div'), stack = document.createElement('div');
+  bar.className = 'dbar'; cols.className = 'dcols'; stack.className = 'dstack';
+  bar.append(up('home'), $('tko'), up('tBal'), up('tLit'));
+  stack.append(up('quick'), up('barl'));
+  cols.append(up('s1'), up('nrl'), stack, up('zl'));
+  P.prepend(bar, cols);
+}
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
