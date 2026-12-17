@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MFL Arena powered by Quarry Studios</title>
+<meta name="claude:search" content="Interactive 3D dollhouse of an MMA event layout inside a two-level arena hall, with an octagon cage, seating sections A to G, a balcony of round tables and suites. Spin and zoom the model, hide the balcony, or click any seat to drop to eye level and look around. Open floor areas for sponsor activations are outlined in green with their size, and the production area in red. Dark arena styling in black, white, red and neon green; a seat-view or venue-preview tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&family=Roboto+Condensed:wght@800;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c0c0d;--ink:#f2f2ef;--mute:#a7a7a2;--red:#ff2a1f;--green:#39ff14;--panel:rgba(14,14,15,.9);--line:#2b2b2d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0}
+button,select{font:inherit;color:var(--ink);background:#1b1b1d;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:fixed;left:16px;top:14px;pointer-events:none;text-shadow:0 2px 12px #000}
+#top h1{font-size:clamp(26px,4vw,40px)}
+#top h1{display:flex;align-items:center;gap:12px}#top h1 img{height:clamp(30px,4.4vw,46px);width:auto;display:block}#top h1 span{color:var(--red)}
+#top p{margin:4px 0 0;color:var(--mute);font-size:14px}
+#top .pw{margin-top:4px;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}#top h1 .ar{color:var(--ink);font-family:'Roboto Condensed',Impact,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.01em}
+#top .pw{display:flex;align-items:center;gap:10px}#top .pw img{height:22px;width:auto;display:block}
+#top .hrow{display:flex;align-items:center;gap:14px}
+#lang{pointer-events:auto;display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;text-shadow:none}
+#lang button{min-height:40px;border:0;border-radius:0;padding:0 12px;font-size:14px;font-weight:700;letter-spacing:.06em;background:#1b1b1d}
+#lang button+button{border-left:1px solid var(--line)}
+#lang button[aria-pressed=true]{background:var(--ink);color:#0c0c0d}
+</style>
+<canvas id="c" aria-label="3D model of La Roca with the MFL event layout"></canvas>
+<header id="top">
+  <div class="hrow"><h1><img src="tex/mfl-lettermark-white.png" alt="MFL" width="120" height="43"> <span class="ar">Arena</span></h1>
+  <div id="lang" role="group" aria-label="Language / Idioma"><button data-l="en" aria-pressed="true" lang="en">EN</button><button data-l="es" aria-pressed="false" lang="es-MX">ES</button></div></div>
+  <div class="pw">Powered by <img src="tex/quarry-studios.png" alt="Quarry Studios" width="900" height="156"></div>
+  <p>Event layout, REV03 plans to scale · 853 floor seats · 88 balcony seats · 7 suites</p>
+</header>
+
+<style>
+#panel{position:fixed;left:16px;top:128px;width:300px;max-height:calc(100% - 144px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;backdrop-filter:blur(6px)}
+#panel h2{font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{flex:1 1 auto}
+button[aria-pressed=true]{background:var(--ink);color:#0c0c0d;border-color:var(--ink)}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;width:100%}
+.sels{display:grid;gap:8px}
+.sels select{width:100%;font-size:16px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quick button{font-size:14px;text-align:left}
+.hint{color:var(--mute);font-size:13px;margin:0}
+.zl{display:grid;gap:6px}.zl p{margin:6px 0 0;font-size:13px;font-weight:700;color:var(--mute)}
+.zl button{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;text-align:left}.zl b{color:var(--green);font-weight:600;white-space:nowrap}
+@media (max-width:760px){
+  #panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:42%;padding:12px;gap:10px}
+  #top{left:12px;top:10px}#top p{display:none}
+}
+</style>
+<aside id="panel" aria-label="Viewer controls">
+  <div class="row">
+    <button id="home" aria-pressed="true">Dollhouse</button>
+    <button id="spin" aria-pressed="false">Spin</button>
+  </div>
+  <button class="go" id="tko" aria-pressed="false">Arena takeover</button>
+  <div class="row">
+    <button id="tBal" aria-pressed="true">Balcony</button>
+    <button id="tScr" aria-pressed="true">Center screen</button>
+    <button id="tAct" aria-pressed="true">Activation spaces</button>
+    <button id="tSpn" aria-pressed="true">Sponsor boards</button>
+    <button id="tNr" aria-pressed="true">Naming rights</button>
+  </div>
+  <div class="row">
+    <button id="tLit" aria-pressed="true">Arena lights</button>
+    <button id="tShow" aria-pressed="false">Light show</button>
+    <button id="tAds" aria-pressed="true">Screen ads</button>
+  </div>
+  <div class="sels">
+    <h2>Find a seat</h2>
+    <select id="s1" aria-label="Zone"></select>
+    <select id="s2" aria-label="Row, table or suite"></select>
+    <select id="s3" aria-label="Seat"></select>
+    <button class="go" id="sit">Sit here</button>
+  </div>
+  <div>
+    <h2 style="margin-bottom:4px">Naming rights</h2>
+    <p class="hint" style="margin-bottom:8px">The VIP Club and the wall banners. Click one to fly to it.</p>
+    <div class="zl" id="nrl"></div>
+  </div>
+  <div>
+    <h2 style="margin-bottom:8px">Quick views</h2>
+    <div class="quick" id="quick"></div>
+  </div>
+  <div>
+    <h2 style="margin-bottom:4px">Bars</h2>
+    <p class="hint" style="margin-bottom:8px">Click a bar to zoom in on it.</p>
+    <div class="zl" id="barl"></div>
+  </div>
+  <div>
+    <h2 style="margin-bottom:4px">Activation spaces</h2>
+    <p class="hint" style="margin-bottom:8px">Clear floor from the REV03 plans, keeping 1.2 m around bars and aisles around seats.</p>
+    <div class="zl" id="zl"></div>
+  </div>
+  <p class="hint" id="hint">Click any seat in the model to sit there. Drag to spin, scroll or pinch to zoom.</p>
+</aside>
+
+<style>
+#card{position:fixed;right:16px;top:14px;width:290px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;padding:14px 16px;display:none}
+#card .big{font-size:30px}
+#card .sub{font-size:18px;font-weight:700;margin-top:2px}
+#card .meta{color:var(--mute);font-size:14px;margin-top:6px}
+#card .meta b{color:var(--green);font-weight:600}
+#card button{margin-top:12px;width:100%}
+#tip{position:fixed;pointer-events:none;background:#000;color:#fff;border:1px solid var(--red);border-radius:6px;padding:4px 8px;font-size:13px;font-weight:600;display:none;white-space:nowrap}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);font-family:Anton,Impact,sans-serif;font-size:22px;letter-spacing:.02em}
+#load small{display:block;font:14px Inter,sans-serif;color:var(--mute);text-align:center;margin-top:6px}
+@media (max-width:760px){#card{right:8px;left:8px;width:auto;top:auto;bottom:calc(42% + 16px)}}
+</style>
+<style>
+</style>
+<section id="card" aria-live="polite">
+  <div class="big" id="cT"></div>
+  <div class="sub" id="cS"></div>
+  <div class="meta" id="cM"></div>
+  <div class="meta">Drag to look around · scroll or pinch to zoom</div>
+  <button id="back">Back to dollhouse</button>
+</section>
+<div id="tip"></div>
+<div id="load"><div>Loading La Roca<small id="lp">0 MB</small></div></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $ = id => document.getElementById(id);
+const canvas = $('c');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0c0c0d);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 600);
+const TARGET = new THREE.Vector3(-2, 0, 0);
+const homePos = () => {
+  const r = innerWidth < 760 ? 112 : 80, el = 0.74, az = 0.45;
+  return new THREE.Vector3(TARGET.x + r * Math.cos(el) * Math.sin(az), r * Math.sin(el), TARGET.z + r * Math.cos(el) * Math.cos(az));
+};
+camera.position.copy(homePos());
+const controls = new OrbitControls(camera, canvas);
+controls.target.copy(TARGET);
+controls.enableDamping = true;
+controls.maxPolarAngle = 1.45;
+controls.minDistance = 10;
+controls.maxDistance = 170;
+controls.autoRotateSpeed = 0.9;
+
+const hemi = new THREE.HemisphereLight(0xe6ebf2, 0x2a2927, 1.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2e4, 2.3);
+sun.position.set(34, 72, 26);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, {left: -52, right: 52, top: 52, bottom: -52, near: 10, far: 220});
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0.05;
+sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun);
+const key = new THREE.SpotLight(0xffffff, 2600, 0, 0.42, 0.5, 2);
+key.position.set(0, 24, 0);
+scene.add(key, key.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({color: 0x121213, roughness: 1}));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.32; ground.receiveShadow = true;
+scene.add(ground);
+
+// ---------- arena lights: a truss on each side lighting the cage, plus a fight-night light show
+const rigGroup = new THREE.Group(); scene.add(rigGroup);
+const RIG_Y = 11, RIG_R = 9.5, CAGE_Y = 1.6, DOWN = new THREE.Vector3(0, -1, 0);
+const fixtures = [], rigSpots = [], ups = [], wallBanners = [];
+const beamGeo = new THREE.CylinderGeometry(0.02, 0.14, 1, 28, 1, true); beamGeo.translate(0, -0.5, 0);
+const trussMat = new THREE.MeshStandardMaterial({color: 0x2a2a2c, metalness: 0.6, roughness: 0.5});
+const headMat = new THREE.MeshStandardMaterial({color: 0x0e0e0f, roughness: 0.6});
+const beamMat = () => new THREE.ShaderMaterial({
+  uniforms: {c: {value: new THREE.Color(0xfff6ea)}, o: {value: 0.07}},
+  vertexShader: 'varying float vy; void main(){ vy = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform vec3 c; uniform float o; varying float vy; void main(){ gl_FragColor = vec4(c, o * pow(vy, 1.3)); }',
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+});
+for (let k = 0; k < 4; k++) {
+  const a = k * Math.PI / 2, nx = Math.cos(a), nz = Math.sin(a), tx = -nz, tz = nx;
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 10.5), trussMat);
+  truss.position.set(nx * RIG_R, RIG_Y + 0.4, nz * RIG_R); truss.rotation.y = Math.atan2(tx, tz);
+  rigGroup.add(truss);
+  for (let j = -2; j <= 2; j++) {
+    const p = new THREE.Vector3(nx * RIG_R + tx * j * 2.2, RIG_Y, nz * RIG_R + tz * j * 2.2);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.45, 16), headMat); head.position.copy(p); head.position.y += 0.1;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), new THREE.MeshBasicMaterial({color: 0xfff6ea})); bulb.position.copy(p); bulb.position.y -= 0.12;
+    const mat = beamMat(), beam = new THREE.Mesh(beamGeo, mat); beam.position.copy(p); beam.renderOrder = 5;
+    rigGroup.add(head, bulb, beam);
+    fixtures.push({p, beam, mat, bulb, k, j, aim: new THREE.Vector3(tx * j * 0.9, CAGE_Y, tz * j * 0.9)});
+  }
+  const sp = new THREE.SpotLight(0xfff6ea, 1300, 0, 0.38, 0.5, 2);
+  sp.position.set(nx * RIG_R, RIG_Y, nz * RIG_R); sp.target.position.set(0, CAGE_Y, 0);
+  scene.add(sp, sp.target); rigSpots.push(sp);
+}
+let lightsOn = true, show = false;
+const PAL = [new THREE.Color(0xff2a1f), new THREE.Color(0xffffff), new THREE.Color(0x2a6bff)], WARM = new THREE.Color(0xfff6ea);
+const aimV = new THREE.Vector3(), dirV = new THREE.Vector3();
+function aimBeam(f, target) {
+  dirV.copy(target).sub(f.p); const len = dirV.length();
+  f.beam.quaternion.setFromUnitVectors(DOWN, dirV.multiplyScalar(1 / len)); f.beam.scale.setScalar(len);
+}
+function updateLights(now) {
+  rigGroup.visible = lightsOn; rigSpots.forEach(s => s.visible = lightsOn);
+  const on = lightsOn && show;
+  hemi.intensity += ((on ? 0.25 : 1.6) - hemi.intensity) * 0.08;
+  sun.intensity += ((on ? 0.25 : 2.3) - sun.intensity) * 0.08;
+  if (!lightsOn) return;
+  if (!show) {
+    for (const f of fixtures) { aimBeam(f, f.aim); f.mat.uniforms.c.value.copy(WARM); f.mat.uniforms.o.value = 0.07; f.bulb.material.color.copy(WARM); }
+    rigSpots.forEach(s => { s.color.copy(WARM); s.intensity = 1300; });
+    for (const u of ups) { aimV.set(u.p.x, u.p.y + 9, u.p.z + u.sgn * 0.8); aimBeam(u, aimV); u.mat.uniforms.c.value.copy(WARM); u.mat.uniforms.o.value = 0.06; u.bulb.material.color.copy(WARM); }
+    return;
+  }
+  const t = now / 1000;
+  let phase = Math.floor(t / 4) % 4;
+  if (reduce && phase === 3) phase = 2; // no strobe for reduced motion
+  const strobe = phase === 3 && Math.floor(t * 5) % 2 === 0; // 2.5 flashes a second
+  for (const f of fixtures) {
+    const i = f.k * 5 + f.j + 2, sw = (reduce ? t * 0.3 : t * 1.1) + f.k * 1.57 + f.j * 0.5;
+    if (phase === 2 || phase === 3) aimV.copy(f.aim);
+    else {
+      const r = phase === 1 ? 9 + 5 * Math.sin(t * 0.8 + f.j) : 3.5 + 3 * Math.sin(sw);
+      aimV.set(Math.cos(sw * 0.7 + f.k) * r, phase === 1 ? 3 : CAGE_Y, Math.sin(sw * 0.9 + f.j) * r);
+    }
+    aimBeam(f, aimV);
+    let col, o = 0.3;
+    if (phase === 0) col = PAL[(i + Math.floor(t * 2)) % 2 ? 0 : 1];
+    else if (phase === 1) col = PAL[i % 2 ? 2 : 1];
+    else if (phase === 2) { col = PAL[0]; o = 0.18 + 0.18 * (0.5 + 0.5 * Math.sin(t * 6)); }
+    else { col = strobe ? PAL[1] : PAL[0]; o = strobe ? 0.5 : 0.03; }
+    f.mat.uniforms.c.value.copy(col); f.mat.uniforms.o.value = o; f.bulb.material.color.copy(col);
+  }
+  rigSpots.forEach((s, k) => {
+    s.color.copy(phase === 3 ? (strobe ? PAL[1] : PAL[0]) : phase === 1 ? PAL[k % 2 ? 2 : 1] : phase === 2 ? PAL[0] : PAL[k % 2 ? 0 : 1]);
+    s.intensity = phase === 3 ? (strobe ? 2600 : 150) : 1500;
+  });
+  for (const u of ups) {
+    const wave = 0.5 + 0.5 * Math.sin((reduce ? t * 1.5 : t * 6) - u.i * 0.8); // chase toward the cage
+    const lean = phase === 1 ? 1.5 + 1.5 * Math.sin(t * 1.3 + u.i * 0.4) : 0.6;
+    aimV.set(u.p.x + (phase === 1 ? Math.sin(t * 0.9 + u.i) * 1.5 : 0), u.p.y + 9, u.p.z + u.sgn * lean);
+    aimBeam(u, aimV);
+    let col, o = 0.08 + 0.35 * wave;
+    if (phase === 0) col = PAL[u.i % 2 ? 0 : 1];
+    else if (phase === 1) col = PAL[u.i % 2 ? 2 : 1];
+    else if (phase === 2) col = PAL[0];
+    else { col = strobe ? PAL[1] : PAL[0]; o = strobe ? 0.5 : 0.03; }
+    u.mat.uniforms.c.value.copy(col); u.mat.uniforms.o.value = o; u.bulb.material.color.copy(col);
+  }
+}
+
+// "you are here" pin
+const pin = new THREE.Group();
+const pinMat = new THREE.MeshBasicMaterial({color: 0xff2a1f});
+const cone = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.4, 20), pinMat); cone.rotation.x = Math.PI; cone.position.y = 1.9;
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 14), pinMat); ball.position.y = 2.8;
+pin.add(cone, ball); pin.visible = false; scene.add(pin);
+// hover ring
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.46, 28), new THREE.MeshBasicMaterial({color: 0x39ff14, side: THREE.DoubleSide, depthTest: false, transparent: true}));
+ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10; ring.visible = false; scene.add(ring);
+
+const BALCONY = /^(balcony_|walls_balcony|columns_balcony|led_ribbon|railing|suite_|bar_balcony|bar_room)/;
+const SCREEN = /^(led_centerhung|centerhung_)/;
+const groups = {bal: [], scr: []};
+let balSlab = [];
+let DATA = null, byId = {}, labels = [], ZONES = [], zById = {};
+const zoneGroup = new THREE.Group(), zoneBal = new THREE.Group(), zoneLbl = [];
+zoneGroup.add(zoneBal); scene.add(zoneGroup);
+const zFill = new THREE.MeshBasicMaterial({color: 0x39ff14, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide});
+const zLine = new THREE.LineBasicMaterial({color: 0x39ff14});
+const pFill = new THREE.MeshBasicMaterial({color: 0xff2a1f, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide});
+const pLine = new THREE.LineBasicMaterial({color: 0xff2a1f});
+function zoneSprite(z) {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 220;
+  const g = c.getContext('2d');
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.font = '78px Anton, Impact, sans-serif';
+  const nm = trText(z.name).toUpperCase();
+  g.lineWidth = 12; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(nm, 320, 74, 620);
+  g.fillStyle = '#ffffff'; g.fillText(nm, 320, 74, 620);
+  g.font = '600 52px Inter, sans-serif';
+  g.strokeText(`${z.area} m²`, 320, 165); g.fillStyle = z.kind === 'production' ? '#ff2a1f' : '#39ff14'; g.fillText(`${z.area} m²`, 320, 165);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t, depthWrite: false}));
+  s.scale.set(6.4, 2.2, 1);
+  return s;
+}
+function buildZones() {
+  for (const z of ZONES) {
+    zById[z.id] = z;
+    const parent = z.level === 'Balcony' ? zoneBal : zoneGroup;
+    const sh = new THREE.Shape(z.poly.map(([x, y]) => new THREE.Vector2(x, y)));
+    const prod = z.kind === 'production';
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), prod ? pFill : zFill);
+    m.rotation.x = -Math.PI / 2; m.position.y = z.z + 0.035; m.renderOrder = 2;
+    const ln = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(z.poly.map(([x, y]) => new THREE.Vector3(x, z.z + 0.06, -y))), prod ? pLine : zLine);
+    const sp = zoneSprite(z); sp.position.set(z.c[0], z.z + 2.6, -z.c[1]);
+    sp.userData.z = z; parent.add(m, ln, sp); zoneLbl.push(sp);
+  }
+  const lv = l => ZONES.filter(z => z.level === l && z.kind === 'activation').map(z => `<button data-z="${z.id}"><span>${z.name}</span><b>${z.area} m²</b></button>`).join('');
+  const pr = ZONES.filter(z => z.kind === 'production').map(z => `<button data-z="${z.id}"><span>${z.name}, east foyer</span><b style="color:var(--red)">${z.area} m²</b></button>`).join('');
+  $('zl').innerHTML = `<p>Balcony</p>${lv('Balcony')}<p>Ground floor</p>${lv('Ground floor')}<p>Reserved</p>${pr}`;
+  $('zl').onclick = e => { const b = e.target.closest('button'); if (b) flyZone(zById[b.dataset.z]); };
+}
+function flyZone(z) {
+  if (!z) return;
+  const c = new THREE.Vector3(z.c[0], z.z, -z.c[1]);
+  setBalcony(z.level === 'Balcony');
+  zoneGroup.visible = true; $('tAct').setAttribute('aria-pressed', true);
+  mode = 'home';
+  controls.enabled = false; controls.autoRotate = false; $('spin').setAttribute('aria-pressed', false);
+  $('home').setAttribute('aria-pressed', false);
+  labels.forEach(l => l.visible = !l.userData.small || z.level === 'Balcony');
+  zoneLbl.forEach(l => l.visible = true);
+  const dir = new THREE.Vector3(c.x - TARGET.x, 0, c.z - TARGET.z);
+  if (dir.length() < 1) dir.set(1, 0, 0);
+  dir.normalize();
+  const pos = c.clone().addScaledVector(dir, -16).add(new THREE.Vector3(0, 22, 0));
+  const m = new THREE.Matrix4().lookAt(pos, c, new THREE.Vector3(0, 1, 0));
+  fly(pos, new THREE.Quaternion().setFromRotationMatrix(m), 40, () => { controls.target.copy(c); controls.enabled = true; controls.update(); });
+  $('cT').textContent = z.name;
+  $('cS').textContent = z.kind === 'production' ? `${z.area} m² · Balcony, east foyer` : `${z.area} m² · ${z.level}`;
+  $('cM').textContent = z.kind === 'production' ? 'Reserved for production. Both balcony entrances open into this area.' : z.level === 'Balcony' ? 'Clear floor. The balcony plan shows doors only at the two east entrances, which open into the production area, so confirm guest access.' : 'Clear floor, keeping 1.2 m around bars and the aisles around seats.';
+  $('card').style.display = 'block';
+  const h = 'act-' + z.id;
+  if (location.hash.slice(1) !== h) { skipHash = true; location.hash = h; }
+}
+
+// ---------- language: English / Español (México). Every text in the panels is translated as it appears.
+const ES_EXACT = {
+  'Dollhouse': 'Maqueta', 'Spin': 'Girar', 'Center screen': 'Pantalla central', 'Activation spaces': 'Espacios de activación',
+  'Sponsor boards': 'Tableros de patrocinio', 'Arena lights': 'Luces de arena', 'Light show': 'Show de luces', 'Screen ads': 'Anuncios en pantallas',
+  'Find a seat': 'Encuentra tu asiento', 'Sit here': 'Siéntate aquí', 'Quick views': 'Vistas rápidas', 'Bars': 'Barras', 'Suites': 'Suites',
+  'Balcony table 6': 'Mesa 6 del balcón', 'See your logo on every sponsor spot': 'Mira tu logo en cada espacio de patrocinio', 'Upload your logo': 'Sube tu logo', 'Change logo': 'Cambiar logo', 'Remove logo': 'Quitar logo', 'PNG or JPG (also SVG). A PNG with a transparent background looks best.': 'PNG o JPG (también SVG). Un PNG con fondo transparente se ve mejor.', 'Remove white background (for JPGs)': 'Quitar fondo blanco (para JPG)', 'White box behind logo (for dark logos)': 'Recuadro blanco detrás del logo (para logos oscuros)', 'Arena takeover': 'Toma total de la arena', '[Brand] Arena': '[Marca] Arena',
+  'Your brand takes over the venue: the centre-hung screen, the LED ribbon and all four wall banners, plus the venue name on every ticket, post and broadcast: "[Brand] Arena powered by Quarry Studios". Press Back to dollhouse to stop.': 'Tu marca toma todo el recinto: la pantalla central, la cinta LED y las cuatro lonas en muros, además del nombre del recinto en cada boleto, publicación y transmisión: "[Marca] Arena impulsada por Quarry Studios". Pulsa Volver a la maqueta para detener.', 'Back to dollhouse': 'Volver a la maqueta', 'Powered by': 'Impulsado por', 'Loading La Roca': 'Cargando La Roca',
+  'The VIP Club and the wall banners. Click one to fly to it.': 'El VIP Club y las lonas en muros. Haz clic en uno para ir ahí.',
+  'Click a bar to zoom in on it.': 'Haz clic en una barra para acercarte.',
+  'Clear floor from the REV03 plans, keeping 1.2 m around bars and aisles around seats.': 'Piso libre según los planos REV03, dejando 1.2 m alrededor de las barras y pasillos alrededor de los asientos.',
+  'Click any seat in the model to sit there. Drag to spin, scroll or pinch to zoom.': 'Haz clic en cualquier asiento del modelo para sentarte ahí. Arrastra para girar; usa la rueda o pellizca para hacer zoom.',
+  'Drag to look around · scroll or pinch to zoom': 'Arrastra para mirar alrededor · usa la rueda o pellizca para hacer zoom',
+  'Drag to look around the bar, scroll or pinch to zoom.': 'Arrastra para recorrer la barra; usa la rueda o pellizca para hacer zoom.',
+  'Event layout, REV03 plans to scale · 853 floor seats · 88 balcony seats · 7 suites': 'Layout del evento, planos REV03 a escala · 853 asientos en piso · 88 asientos en balcón · 7 suites',
+  'Every sponsor spot in the cage, one after another. Press Back to dollhouse to stop.': 'Todos los espacios de patrocinio de la jaula, uno tras otro. Pulsa Volver a la maqueta para detener.',
+  'Two white sofas (6), two sofa chairs (2), a long bench (2) and a round high-top with 4 high chairs: 14 guests': 'Dos sofás blancos (6), dos sillones (2), una banca larga (2) y una mesa alta redonda con 4 sillas altas: 14 invitados',
+  'Reserved for production. Both balcony entrances open into this area.': 'Reservado para producción. Las dos entradas del balcón dan a esta área.',
+  'Clear floor. The balcony plan shows doors only at the two east entrances, which open into the production area, so confirm guest access.': 'Piso libre. El plano del balcón solo muestra puertas en las dos entradas del oriente, que dan al área de producción; confirma el acceso de invitados.',
+  'Clear floor, keeping 1.2 m around bars and the aisles around seats.': 'Piso libre, dejando 1.2 m alrededor de las barras y los pasillos alrededor de los asientos.',
+  'Title partner for the Piso 2 VIP room: a banner on the wall behind the bar. Included in the deal: your branding and logos of your choice throughout the room (95 m²).': 'Patrocinador principal del salón Piso 2 VIP: una lona en el muro detrás de la barra. Incluye tu branding y los logos que elijas en todo el salón (95 m²).',
+  'A lit nameplate above the suite glass: "The [Brand] Suite". 5.0 × 3.5 m, standing view over the cage.': 'Placa iluminada sobre el vidrio de la suite: "The [Marca] Suite". 5.0 × 3.5 m, vista de pie sobre la jaula.',
+  'A lit sign over the bar: "VIP Club presented by [Brand]".': 'Letrero iluminado sobre la barra: "VIP Club presentado por [Marca]".',
+  'Activation spaces did not load.': 'Los espacios de activación no cargaron.', 'Naming rights did not load.': 'Los derechos de nombre no cargaron.',
+  'The model did not load. Reload the page to try again.': 'El modelo no cargó. Recarga la página para intentarlo de nuevo.'
+};
+const ES_RULES = [
+  [/^A ([\d.]+) × ([\d.]+) m sponsor banner on the wall behind sections (.+), facing the cage and seen from across the arena\.$/, 'Lona de patrocinio de $1 × $2 m en el muro detrás de las secciones $3, de frente a la jaula y visible desde toda la arena.']
+];
+const ES_WORDS = [
+  ['Production area', 'Área de producción'], ['South-east room', 'Salón sureste'], ['South-west room', 'Salón suroeste'],
+  ['Behind section D', 'Detrás de la sección D'], ['North-east corner', 'Esquina noreste'], ['South-east corner', 'Esquina sureste'],
+  ['North-west corner', 'Esquina noroeste'], ['South-west corner', 'Esquina suroeste'], ['West lobby', 'Lobby poniente'],
+  ['East bar (behind D)', 'Barra oriente (detrás de D)'], ['North-west bar', 'Barra noroeste'], ['East bar', 'Barra oriente'],
+  ['South-east bar', 'Barra sureste'], ['North-east bar', 'Barra noreste'], ['VIP Club bar', 'Barra del VIP Club'],
+  ['Balcony bar', 'Barra del balcón'], ['Bar room', 'Salón de la barra'],
+  ['VIP Club presented by [Brand]', 'VIP Club presentado por [Marca]'], ['Wall banners', 'Lonas en muros'], ['Wall banner', 'Lona en muro'],
+  ['Arena naming rights', 'Derechos de nombre de la arena'], ['Sections', 'Secciones'], ['Section', 'Sección'], ['Naming rights', 'Derechos de nombre'], ['Available', 'Disponible'],
+  ['Ground floor', 'Planta baja'], ['ground floor', 'planta baja'], ['Balcony tables', 'Mesas del balcón'], ['Balcony table', 'Mesa del balcón'],
+  ['Balcony suite', 'Suite de balcón'], ['Balcony high-top', 'Mesa alta del balcón'], ['Balcony level', 'Nivel balcón'],
+  ['balcony, 6 m up', 'balcón, a 6 m de altura'], ['Balcony', 'Balcón'], ['east foyer', 'vestíbulo oriente'], ['Reserved', 'Reservado'],
+  ['Cage-side tables', 'Mesas junto a la jaula'], ['Cage-side', 'Junto a la jaula'], ['Cage table', 'Mesa de jaula'],
+  ['Judges table', 'Mesa de jueces'], ['Judges', 'Jueces'], ['Walkout tunnel', 'Túnel de salida'], ['Fighter entrance', 'Entrada de peleadores'],
+  ['Walkout view', 'Vista de la salida'], ['Walkout', 'Salida de peleadores'], ['Suite view', 'Vista de la suite'],
+  ['Ringside', 'Junto a la jaula'], ['Back row', 'Última fila'], ['Corner', 'Esquina'], ['Cage sponsor tour', 'Recorrido de patrocinios de la jaula'],
+  ['Canvas · centre logo', 'Lona · logo central'], ['Canvas logo', 'Logo de la lona'], ['Post pad', 'Protector de poste'], ['inside face', 'cara interior'],
+  ['Row', 'Fila'], ['Seat', 'Asiento'], ['Table', 'Mesa'], ['14 guests', '14 invitados'], ['to the cage centre', 'al centro de la jaula'],
+  ['standing at the glass', 'de pie junto al vidrio'], ['inside the barrier', 'dentro de la barrera'], ['down the 2.56 m tunnel', 'por el túnel de 2.56 m'],
+  ['m counter', 'm de barra'], ['Standing spot', 'Punto de pie'], ['of', 'de']
+].sort((a, b) => b[0].length - a[0].length);
+const ES_MAP = Object.fromEntries(ES_WORDS);
+const ES_RE = new RegExp('(?<![A-Za-z])(' + ES_WORDS.map(([k]) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Za-z])', 'g');
+function toES(s) {
+  const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2];
+  if (!core) return s;
+  let out = ES_EXACT[core];
+  if (out === undefined) for (const [re, rep] of ES_RULES) if (re.test(core)) { out = core.replace(re, rep); break; }
+  if (out === undefined) out = core.replace(ES_RE, k => ES_MAP[k]);
+  return m[1] + out + m[3];
+}
+const LANG_HOOKS = [];
+const ES3 = [['SPONSOR BANNER', 'LONA DE PATROCINIO'], ['YOUR BRAND HERE', 'TU MARCA AQUÍ'], ['WALKOUT CORNER', 'ESQUINA DE SALIDA'],
+  ['PRESENTED BY [BRAND]', 'PRESENTADO POR [MARCA]'], ['SPONSOR AD', 'ANUNCIO DE PATROCINIO'], ['LED SCREENS', 'PANTALLAS LED'],
+  ['OFFICIAL PARTNER', 'SOCIO OFICIAL'], ['[BRAND] ARENA', '[MARCA] ARENA'], ['POWERED BY', 'IMPULSADO POR'], ['PRESENTED BY', 'PRESENTADO POR'], ['SECTIONS', 'SECCIONES'], ['SECTION', 'SECCIÓN'], ['SPONSOR', 'PATROCINADOR']];
+const ES3_MAP = Object.fromEntries(ES3), ES3_RE = new RegExp('(?<![A-Z])(' + ES3.map(([k]) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Z])', 'g');
+const L3 = s => LANG === 'es' ? s.replace(ES3_RE, k => ES3_MAP[k]) : s; // text painted on 3D signs, banners and screens
+// a visitor's logo: trimmed to the artwork, any plain box behind it removed, then drawn with even padding and automatic contrast
+let BRAND = null, BRAND_PLATE = false, BRAND_STYLE = 'auto';
+const lumOf = (r, g, b) => { const f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+const contrastOf = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+function finishBrand(color, L, hist) {
+  const tint = col => { const t = document.createElement('canvas'); t.width = color.width; t.height = color.height; const g = t.getContext('2d'); g.drawImage(color, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, t.width, t.height); return t; };
+  return {color, white: tint('#ffffff'), black: tint('#0c0c0d'), L, hist: hist || null, width: color.width, height: color.height};
+}
+function prepareBrand(img) {
+  let w = img.naturalWidth || img.width || 0, h = img.naturalHeight || img.height || 0;
+  if (!w || !h) { w = 1200; h = 600; } // an SVG with no size of its own
+  const k = Math.min(1, 1600 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0, c.width, c.height);
+  let L = 0.5;
+  try {
+    const W = c.width, H = c.height, d = g.getImageData(0, 0, W, H), p = d.data, N = W * H;
+    // a logo saved on a plain box (a JPG, or a PNG on white): if the border is one opaque colour, flood it away from the edges
+    const edge = [];
+    for (let x = 0; x < W; x++) edge.push(x, (H - 1) * W + x);
+    for (let y = 1; y < H - 1; y++) edge.push(y * W, y * W + W - 1);
+    let op = 0, sr = 0, sg = 0, sb = 0;
+    for (const i of edge) { const j = i * 4; if (p[j + 3] > 245) { op++; sr += p[j]; sg += p[j + 1]; sb += p[j + 2]; } }
+    if (op > edge.length * 0.9) {
+      const br = sr / op, bgr = sg / op, bb = sb / op;
+      const dist = i => { const j = i * 4; return Math.abs(p[j] - br) + Math.abs(p[j + 1] - bgr) + Math.abs(p[j + 2] - bb); };
+      let same = 0; for (const i of edge) if (dist(i) < 40) same++;
+      if (same > edge.length * 0.85) {
+        const seen = new Uint8Array(N), stack = [];
+        for (const i of edge) if (!seen[i] && dist(i) < 60) { seen[i] = 1; stack.push(i); }
+        while (stack.length) {
+          const i = stack.pop(), x = i % W;
+          if (x > 0 && !seen[i - 1] && dist(i - 1) < 60) { seen[i - 1] = 1; stack.push(i - 1); }
+          if (x < W - 1 && !seen[i + 1] && dist(i + 1) < 60) { seen[i + 1] = 1; stack.push(i + 1); }
+          if (i >= W && !seen[i - W] && dist(i - W) < 60) { seen[i - W] = 1; stack.push(i - W); }
+          if (i < N - W && !seen[i + W] && dist(i + W) < 60) { seen[i + W] = 1; stack.push(i + W); }
+        }
+        for (let i = 0; i < N; i++) if (seen[i]) p[i * 4 + 3] = Math.round(p[i * 4 + 3] * Math.min(1, Math.max(0, (dist(i) - 18) / 42)));
+      }
+    }
+    // trim to the artwork and measure how light it is
+    let x0 = W, y0 = H, x1 = -1, y1 = -1, aw = 0, al = 0;
+    const hist = new Float32Array(64);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const j = (y * W + x) * 4, a = p[j + 3];
+      if (a > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; const l = lumOf(p[j], p[j + 1], p[j + 2]); aw += a; al += a * l; hist[Math.min(63, l * 64 | 0)] += a; }
+    }
+    g.putImageData(d, 0, 0);
+    if (x1 >= x0) {
+      L = aw ? al / aw : 0.5;
+      if (aw) for (let i = 0; i < 64; i++) hist[i] /= aw;
+      const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.02);
+      x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+      const t = document.createElement('canvas'); t.width = x1 - x0 + 1; t.height = y1 - y0 + 1;
+      t.getContext('2d').drawImage(c, x0, y0, t.width, t.height, 0, 0, t.width, t.height);
+      return finishBrand(t, L, aw ? hist : null);
+    }
+  } catch (e) { /* pixels not readable: use the file as it is */ }
+  return finishBrand(c, L);
+}
+function bgLumAt(g, cx, cy, w, h) { // how light the surface under the logo already is
+  try {
+    const m = g.getTransform(), pts = [[0, 0], [-0.42, -0.36], [0.42, -0.36], [-0.42, 0.36], [0.42, 0.36]];
+    let s = 0, n = 0;
+    for (const [u, v] of pts) {
+      const x = cx + u * w, y = cy + v * h, px = Math.round(m.a * x + m.c * y + m.e), py = Math.round(m.b * x + m.d * y + m.f);
+      if (px < 0 || py < 0 || px >= g.canvas.width || py >= g.canvas.height) continue;
+      const q = g.getImageData(px, py, 1, 1).data; s += lumOf(q[0], q[1], q[2]); n++;
+    }
+    return n ? s / n : 0.01;
+  } catch (e) { return 0.01; }
+}
+function drawBrand(g, cx, cy, mw, mh) {
+  const B = BRAND;
+  // how the logo meets this surface: its own colours, a one-colour version, or its colours on a clean card
+  let img = B.color, plate = null;
+  if (BRAND_STYLE === 'white') img = B.white;
+  else if (BRAND_STYLE === 'black') img = B.black;
+  else if (BRAND_STYLE === 'auto') {
+    const bl = bgLumAt(g, cx, cy, mw * 0.6, mh * 0.5);
+    let low = 0;
+    if (B.hist) { for (let i = 0; i < 64; i++) if (B.hist[i] && contrastOf(bl, (i + 0.5) / 64) < 1.9) low += B.hist[i]; }
+    else low = contrastOf(bl, B.L) < 2.2 ? 1 : 0;
+    if (low > 0.7) img = bl < 0.4 ? B.white : B.black;
+    else if (low > 0.25) plate = bl < 0.4 ? '#ffffff' : '#0c0c0d';
+  }
+  const bw = mw * (plate ? 0.68 : 0.84), bh = mh * (plate ? 0.5 : 0.7);
+  let k = Math.min(bw / B.width, bh / B.height);
+  const area = B.width * B.height * k * k, cap = bw * bh * 0.42;
+  if (area > cap) k *= Math.sqrt(cap / area); // wide wordmarks and square badges carry the same visual weight
+  const w = B.width * k, h = B.height * k;
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  if (plate) {
+    const pad = Math.max(h * 0.32, Math.min(w, h) * 0.3), pw = w + pad * 2.2, ph = h + pad * 1.6;
+    g.fillStyle = plate; g.beginPath(); g.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, Math.min(ph * 0.22, 28)); g.fill();
+  }
+  g.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+  g.restore();
+}
+const unBrand = s => s.replace('YOUR BRAND HERE \u00b7 ', '').replace('SPONSOR AD \u00b7 ', '');
+let LANG = 'en';
+try { LANG = localStorage.getItem('mfl-lang') || (/^es/i.test(navigator.language) ? 'es' : 'en'); } catch (e) {}
+const trText = s => LANG === 'es' ? toES(s) : s;
+const txtRec = new WeakMap();
+function trNode(n) {
+  if (n.nodeType === 3) {
+    const v = n.nodeValue; if (!v.trim() || (n.parentElement && n.parentElement.closest('[data-notr]'))) return;
+    let r = txtRec.get(n);
+    if (!r || (v !== r.en && v !== r.es)) { r = {en: v, es: toES(v)}; txtRec.set(n, r); }
+    const want = LANG === 'es' ? r.es : r.en;
+    if (v !== want) n.nodeValue = want;
+  } else if (n.nodeType === 1 && n.id !== 'lang' && !n.hasAttribute('data-notr')) n.childNodes.forEach(trNode);
+}
+const I18N_ROOTS = ['top', 'panel', 'card', 'tip', 'load'].map($);
+const i18nObs = new MutationObserver(list => {
+  for (const m of list) {
+    if (m.type === 'characterData') trNode(m.target);
+    else m.addedNodes.forEach(trNode);
+  }
+});
+I18N_ROOTS.forEach(r => { trNode(r); i18nObs.observe(r, {subtree: true, childList: true, characterData: true}); });
+function setLang(l) {
+  LANG = l;
+  try { localStorage.setItem('mfl-lang', l); } catch (e) {}
+  document.documentElement.lang = l === 'es' ? 'es-MX' : 'en';
+  document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
+  I18N_ROOTS.forEach(trNode);
+  LANG_HOOKS.forEach(f => { try { f(); } catch (e) {} });
+  zoneLbl.forEach(s => { if (s.userData.z) { const n = zoneSprite(s.userData.z); s.material.map.dispose(); s.material.map = n.material.map; s.material.needsUpdate = true; } });
+}
+$('lang').onclick = e => { const b = e.target.closest('button'); if (b) setLang(b.dataset.l); };
+setLang(LANG);
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+// ---------- labels
+function labelSprite(t, small) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.font = `${small ? 120 : 200}px Anton, Impact, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 14; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(t, 128, 136);
+  g.fillStyle = small ? '#ff2a1f' : '#ffffff'; g.fillText(t, 128, 136);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, depthWrite: false}));
+  s.scale.setScalar(small ? 2.2 : 3.4);
+  return s;
+}
+
+// ---------- seat finder
+const tree = {};
+function keysOf(s) {
+  if (s.zone === 'floor') return [`Section ${s.sec}`, `Row F${s.row}`, `Seat ${s.seat}`];
+  if (s.zone === 'balcony') return ['Balcony tables', `Table ${s.table}`, `Seat ${s.seat}`];
+  if (s.zone === 'suite') return ['Suites', `Suite ${s.suite}`, 'Suite view'];
+  if (s.zone === 'cageside') return ['Cage-side tables', s.label, `Seat ${s.seat}`];
+  return ['Walkout tunnel', 'Fighter entrance', 'Walkout view'];
+}
+const opt = (sel, list) => { sel.innerHTML = list.map(k => `<option value="${k}">${k}</option>`).join(''); };
+function fill(level) {
+  const a = $('s1').value, b = $('s2').value;
+  if (level <= 1) opt($('s2'), Object.keys(tree[a]));
+  opt($('s3'), Object.keys(tree[a][$('s2').value]));
+}
+$('s1').onchange = () => fill(1);
+$('s2').onchange = () => fill(2);
+$('sit').onclick = () => sitAt(byId[tree[$('s1').value][$('s2').value][$('s3').value]]);
+function syncSelects(s) {
+  const k = keysOf(s);
+  $('s1').value = k[0]; fill(1); $('s2').value = k[1]; fill(2); $('s3').value = k[2];
+}
+
+// ---------- camera moves
+const look = {yaw: 0, pitch: 0, fov: 60};
+let mode = 'home', anim = null, skipHash = false;
+function yawPitchTo(from, to) {
+  const d = to.clone().sub(from);
+  return {yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z))};
+}
+function quatFrom(yaw, pitch) {
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+}
+function fly(pos, quat, fov, done) {
+  if (takeover && !tkKeep) endTakeover();
+  const p0 = camera.position.clone(), q0 = camera.quaternion.clone(), f0 = camera.fov;
+  const dur = reduce ? 1 : 1400, t0 = performance.now();
+  anim = now => {
+    let t = Math.min(1, (now - t0) / dur);
+    const e = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+    camera.position.lerpVectors(p0, pos, e);
+    camera.quaternion.slerpQuaternions(q0, quat, e);
+    camera.fov = f0 + (fov - f0) * e; camera.updateProjectionMatrix();
+    if (t >= 1) { anim = null; done && done(); }
+  };
+}
+function setBalcony(on) {
+  groups.bal.forEach(o => o.visible = on);
+  zoneBal.visible = on;
+  syncNR(); syncCrowd();
+  labels.filter(l => l.userData.small).forEach(l => l.visible = on && mode === 'home');
+  $('tBal').setAttribute('aria-pressed', on);
+}
+function sitAt(s, standing) {
+  if (!s) return;
+  const eye = new THREE.Vector3(...s.eye);
+  if (eye.y > 5) setBalcony(true);
+  mode = 'seat';
+  controls.enabled = false; controls.autoRotate = false; $('spin').setAttribute('aria-pressed', false);
+  $('home').setAttribute('aria-pressed', false);
+  const yp = yawPitchTo(eye, new THREE.Vector3(...DATA.cage));
+  look.yaw = yp.yaw; look.pitch = yp.pitch; look.fov = s.zone === 'balcony' || s.zone === 'suite' ? 55 : 62;
+  labels.forEach(l => l.visible = false);
+  zoneLbl.forEach(l => l.visible = false);
+  ring.visible = false; $('tip').style.display = 'none';
+  pin.position.set(eye.x, eye.y - (s.zone === 'suite' || s.zone === 'walkout' || standing ? 1.6 : 1.1), eye.z);
+  pin.visible = false;
+  fly(eye, quatFrom(look.yaw, look.pitch), look.fov, s.zone === 'walkout' && !reduce ? () => walkToStairs(eye) : undefined);
+  showCard(s);
+  if (s.id && !standing && location.hash.slice(1) !== s.id) { skipHash = true; location.hash = s.id; }
+  if (!standing) syncSelects(s);
+}
+// walkout: the camera walks slowly down the walkway like a fighter and stops at the foot of the cage stairs.
+// Drag still turns the head while walking.
+function walkToStairs(start) {
+  const end = new THREE.Vector3(-7.4, start.y, 0), len = start.distanceTo(end), dur = len / 0.95 * 1000, t0 = performance.now(), A = 0.12;
+  anim = now => {
+    const t = Math.min(1, (now - t0) / dur);
+    const p = t < A ? t * t / (2 * A * (1 - A)) : t < 1 - A ? (t - A / 2) / (1 - A) : 1 - (1 - t) ** 2 / (2 * A * (1 - A));
+    camera.position.lerpVectors(start, end, p);
+    camera.position.y += Math.sin(p * len * Math.PI / 0.75) * 0.018 * Math.min(1, t / A, (1 - t) / A); // a gentle step
+    camera.quaternion.copy(quatFrom(look.yaw, look.pitch));
+    if (t >= 1) anim = null;
+  };
+}
+function goHome() {
+  clearTimeout(tourTimer); endTakeover();
+  mode = 'home';
+  $('card').style.display = 'none';
+  $('home').setAttribute('aria-pressed', true);
+  labels.forEach(l => l.visible = !l.userData.small || groups.bal[0]?.visible);
+  zoneLbl.forEach(l => l.visible = true);
+  pin.visible = !!pin.userData.set;
+  const pos = homePos();
+  const m = new THREE.Matrix4().lookAt(pos, TARGET, new THREE.Vector3(0, 1, 0));
+  fly(pos, new THREE.Quaternion().setFromRotationMatrix(m), 40, () => { controls.target.copy(TARGET); controls.enabled = true; controls.update(); });
+  if (location.hash.length > 1) { skipHash = true; location.hash = ''; }
+}
+function showCard(s) {
+  let t, sub, meta;
+  const d = `<b>${s.dist} m</b> to the cage centre`;
+  if (s.zone === 'floor') { t = `Section ${s.sec}`; sub = `Row F${s.row} · Seat ${s.seat}`; meta = `${d} · ground floor`; }
+  else if (s.zone === 'balcony') { t = `Table ${s.table}`; sub = `Balcony high-top · Seat ${s.seat}`; meta = `${d} · balcony, 6 m up`; }
+  else if (s.zone === 'suite') { t = `Suite ${s.suite}`; sub = 'Balcony suite · 5.0 × 3.5 m · 14 guests'; meta = `${d} · standing at the glass<br>Two white sofas (6), two sofa chairs (2), a long bench (2) and a round high-top with 4 high chairs: 14 guests`; }
+  else if (s.zone === 'cageside') { t = s.label; sub = `Cage-side · Seat ${s.seat}`; meta = `${d} · inside the barrier`; }
+  else if (s.zone === 'walkout') { t = 'Walkout'; sub = 'Fighter entrance'; meta = `${d} down the 2.56 m tunnel`; }
+  else { t = 'Standing spot'; sub = s.floor; meta = d; }
+  $('cT').textContent = t; $('cS').textContent = sub; $('cM').innerHTML = meta;
+  $('card').style.display = 'block';
+  pin.userData.set = true;
+}
+$('back').onclick = goHome;
+$('home').onclick = goHome;
+$('spin').onclick = () => {
+  if (mode !== 'home') goHome();
+  controls.autoRotate = !controls.autoRotate;
+  $('spin').setAttribute('aria-pressed', controls.autoRotate);
+};
+$('tBal').onclick = () => setBalcony(!(groups.bal[0]?.visible));
+$('tAct').onclick = () => { zoneGroup.visible = !zoneGroup.visible; $('tAct').setAttribute('aria-pressed', zoneGroup.visible); };
+$('tScr').onclick = () => { const on = !(groups.scr[0]?.visible); groups.scr.forEach(o => o.visible = on); $('tScr').setAttribute('aria-pressed', on); };
+
+// ---------- picking
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function setRay(e) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+}
+function planeHit(y) {
+  const o = ray.ray.origin, d = ray.ray.direction;
+  if (Math.abs(d.y) < 1e-4) return null;
+  const t = (y - o.y) / d.y;
+  return t > 0 ? {p: o.clone().addScaledVector(d, t), t} : null;
+}
+function nearest(p, filter, maxd) {
+  let best = null, bd = maxd * maxd;
+  for (const s of DATA.seats) {
+    if (!filter(s)) continue;
+    const dx = s.eye[0] - p.x, dz = s.eye[2] - p.z, dd = dx * dx + dz * dz;
+    if (dd < bd) { bd = dd; best = s; }
+  }
+  return best;
+}
+function pick() {
+  const balOn = groups.bal[0]?.visible;
+  if (balOn) {
+    const h = planeHit(6.6);
+    if (h) {
+      const s = nearest(h.p, s => s.zone === 'balcony', 0.75) || nearest(h.p, s => s.zone === 'suite', 2.4);
+      if (s) return s;
+    }
+  }
+  const h = planeHit(0.65);
+  if (!h) return null;
+  if (balOn) {
+    const hit = ray.intersectObjects(balSlab, false)[0];
+    if (hit && hit.distance < h.t) return null;
+  }
+  return nearest(h.p, s => s.zone === 'floor' || s.zone === 'cageside', 0.62);
+}
+const tipName = s => s.zone === 'floor' ? `${s.sec} · Row F${s.row} · Seat ${s.seat}` : s.zone === 'balcony' ? `Table ${s.table} · Seat ${s.seat}` : s.zone === 'suite' ? `Suite ${s.suite}` : `${s.label} · Seat ${s.seat}`;
+
+let down = null, ptrs = new Map(), pinch0 = 0, hoverQ = null;
+canvas.addEventListener('pointerdown', e => {
+  ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  down = {x: e.clientX, y: e.clientY, t: performance.now(), lx: e.clientX, ly: e.clientY};
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); }
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (mode === 'seat' && !anim) {
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch0) { look.fov = THREE.MathUtils.clamp(look.fov * pinch0 / d, 22, 80); pinch0 = d; }
+    } else if (down && ptrs.size === 1) {
+      look.yaw += (e.clientX - down.lx) * 0.0032;
+      look.pitch = THREE.MathUtils.clamp(look.pitch + (e.clientY - down.ly) * 0.0032, -1.2, 1.2);
+      down.lx = e.clientX; down.ly = e.clientY;
+    }
+    return;
+  }
+  if (mode === 'home' && !down && e.pointerType === 'mouse') hoverQ = e;
+});
+canvas.addEventListener('pointerup', e => {
+  ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0;
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), quick = performance.now() - down.t < 450;
+  down = null;
+  if (mode !== 'home' || moved > 6 || !quick || !DATA) return;
+  setRay(e);
+  const s = pick();
+  if (s) return sitAt(s);
+  // no seat: stand where you clicked, if it is a floor
+  const vis = [];
+  scene.traverse(o => { if (o.isMesh && o.visible && o !== ground && o.userData.pick) vis.push(o); });
+  const hit = ray.intersectObjects(vis, false)[0];
+  if (hit && hit.face) {
+    const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+    if (Math.abs(n.y) > 0.85 && /floor|lane/.test(hit.object.name)) {
+      const p = hit.point;
+      sitAt({zone: 'stand', eye: [p.x, p.y + 1.65, p.z], dist: Math.hypot(p.x, p.z).toFixed(1), floor: p.y > 3 ? 'Balcony level' : 'Ground floor'}, true);
+    }
+  }
+});
+canvas.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); down = null; });
+canvas.addEventListener('pointerleave', () => { ring.visible = false; $('tip').style.display = 'none'; });
+canvas.addEventListener('wheel', e => {
+  if (mode !== 'seat') return;
+  e.preventDefault();
+  look.fov = THREE.MathUtils.clamp(look.fov * (1 + e.deltaY * 0.001), 22, 80);
+}, {passive: false});
+
+function hover() {
+  const e = hoverQ; hoverQ = null;
+  if (!e || !DATA) return;
+  setRay(e);
+  const s = pick();
+  const tip = $('tip');
+  if (!s) { ring.visible = false; tip.style.display = 'none'; canvas.style.cursor = ''; return; }
+  ring.position.set(s.eye[0], s.eye[1] - (s.zone === 'suite' ? 1.55 : 0.6), s.eye[2]);
+  ring.scale.setScalar(s.zone === 'suite' ? 3 : 1);
+  ring.visible = true;
+  tip.textContent = tipName(s);
+  tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px'; tip.style.display = 'block';
+  canvas.style.cursor = 'pointer';
+}
+
+// ---------- load
+const loader = new GLTFLoader();
+const texL = new THREE.TextureLoader();
+const tex = f => { const t = texL.load('tex/' + f); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
+const TEX = {canvas: ['canvas.png', 'map'], led_ribbon: ['ribbon.png', 'emissiveMap'], led_centerhung: ['hung.png', 'emissiveMap']};
+// ---------- sponsor boards: walkout walkway rails + wall around the judges table
+const sponsorGroup = new THREE.Group(); scene.add(sponsorGroup);
+function sponsorTex(blank) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 384;
+  const g = c.getContext('2d');
+  const draw = () => {
+    g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, 1024, 384);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (BRAND && !blank) { g.fillStyle = '#ff2a1f'; g.fillRect(0, 374, 1024, 10); drawBrand(g, 512, 187, 1000, 360); return; }
+    g.fillStyle = '#ff2a1f'; g.fillRect(0, 0, 1024, 22); g.fillRect(0, 362, 1024, 22);
+    if (blank) return;
+    g.fillStyle = '#ffffff'; fitFont(g, L3('SPONSOR'), 940, 190, 'Anton, Impact, sans-serif'); g.fillText(L3('SPONSOR'), 512, 180);
+    g.fillStyle = '#a7a7a2'; g.font = '600 40px Inter, sans-serif'; g.fillText(L3('YOUR BRAND HERE'), 512, 310);
+  };
+  draw();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
+  LANG_HOOKS.push(() => { draw(); t.needsUpdate = true; });
+  return t;
+}
+function floorY(model, x, z, fallback) {
+  const meshes = []; model.traverse(o => { if (o.isMesh && /floor|lane/.test(o.name) && !BALCONY.test(o.name)) meshes.push(o); });
+  const r = new THREE.Raycaster(new THREE.Vector3(x, 4, z), new THREE.Vector3(0, -1, 0), 0, 6);
+  const h = r.intersectObjects(meshes, false)[0];
+  return h ? h.point.y : fallback;
+}
+const BOARD_H = 0.9, BOARD_UNIT = 2.4;
+function board(len, x, z, angle, y, h = BOARD_H) {
+  const blank = len < BOARD_UNIT * 0.75; // too short for a logo without squashing it: plain black with the red trim
+  const t = sponsorTex(blank); t.repeat.set(Math.max(1, Math.round(len / BOARD_UNIT)), 1);
+  const face = new THREE.MeshStandardMaterial({map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35});
+  const edge = new THREE.MeshStandardMaterial({color: 0x111112, roughness: 0.8});
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.08), [edge, edge, edge, edge, face, face]);
+  m.position.set(x, y + h / 2, z); m.rotation.y = angle; m.castShadow = true; m.receiveShadow = true;
+  sponsorGroup.add(m);
+}
+function buildSponsors(model) {
+  model.updateMatrixWorld(true);
+  // outer cage-side wall: an octagon around the cage, the judges and the cage tables,
+  // sitting on the venue's own barrier if the model has one, open where the walkway comes in
+  const solids = []; model.traverse(o => { if (o.isMesh && !/floor|lane|led|canvas|cage|octagon|fence|seat|chair|table/.test(o.name) && !BALCONY.test(o.name)) solids.push(o); });
+  const hr = new THREE.Raycaster(); let found = [];
+  for (let k = 0; k < 8; k++) {
+    const p = k * Math.PI / 4;
+    hr.set(new THREE.Vector3(Math.cos(p) * 5.0, 0.5, Math.sin(p) * 5.0), new THREE.Vector3(Math.cos(p), 0, Math.sin(p)));
+    hr.far = 1.3;
+    const h = hr.intersectObjects(solids, false)[0]; if (h) found.push(5.0 + h.distance);
+  }
+  const A = found.length >= 4 ? found.sort((a, b) => a - b)[found.length >> 1] + 0.06 : 5.7;
+  const L = 2 * A * Math.tan(Math.PI / 8), GAP = 1.35;
+  // the two diagonal sides next to the walkway run on until they meet the walkway rails, so the rails turn straight
+  // into the wall in one clean line (no short west pieces, no step)
+  const xMeet = GAP - A * Math.SQRT2;
+  // walkout walkway: rails on both sides from the tunnel mouth to where they meet the wall
+  const x0 = -19.4, x1 = xMeet, len = x1 - x0, mx = (x0 + x1) / 2;
+  const wy = floorY(model, mx, 0, 0);
+  // one top line for the whole wall and the walkway rails, so every board lines up in a single row
+  const ys = [...Array(8)].map((_, k) => floorY(model, Math.cos(k * Math.PI / 4) * A * 0.9, Math.sin(k * Math.PI / 4) * A * 0.9, 0));
+  const TOP = Math.max(wy, ...ys) + BOARD_H;
+  for (let k = 0; k < 8; k++) {
+    const p = k * Math.PI / 4, dx = Math.cos(p), dz = Math.sin(p), tx = -dz, tz = dx;
+    const ang = Math.atan2(-tz, tx), y = ys[k];
+    if (k === 4) continue; // west side: open for the walkway
+    if (k === 3 || k === 5) { // from the far corner out to the walkway rail
+      const cx = dx * A, cz = dz * A, sF = cx + tx * L / 2 > cx - tx * L / 2 ? L / 2 : -L / 2; // far corner: the end nearer the cage side
+      const fx = cx + tx * sF, fz = cz + tz * sF, ex = xMeet, ez = Math.sign(cz) * GAP;
+      board(Math.hypot(ex - fx, ez - fz) + 0.04, (fx + ex) / 2, (fz + ez) / 2, ang, y, TOP - y);
+    } else board(L, dx * A, dz * A, ang, y, TOP - y);
+  }
+  // the rails start right at the doorway in the west wall, so the fighter walks between one continuous row of boards
+  const laneM = model.getObjectByName('walkout_lane'), laneB = laneM ? new THREE.Box3().setFromObject(laneM) : null;
+  const rx0 = laneB && laneB.min.x < x0 - 0.5 && laneB.min.x > x0 - 4 ? laneB.min.x + 0.3 : x0;
+  for (const zs of [-GAP, GAP]) board(x1 - rx0, (rx0 + x1) / 2, zs, 0, wy, TOP - wy);
+  // cage post pads: a sponsor logo on the inside face of each of the 8 pads, found from the pad geometry
+  const padTex = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 1024;
+    const g = c.getContext('2d');
+    const draw = () => {
+      g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, 256, 1024);
+      g.fillStyle = '#ff2a1f'; g.fillRect(0, 0, 256, 26); g.fillRect(0, 998, 256, 26);
+      g.save(); g.translate(128, 512); g.rotate(-Math.PI / 2);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+      if (BRAND) drawBrand(g, 0, 0, 860, 200); else { fitFont(g, L3('SPONSOR'), 820, 170, 'Anton, Impact, sans-serif'); g.fillText(L3('SPONSOR'), 0, 6); }
+      g.restore();
+    };
+    draw();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    document.fonts.load('170px Anton').then(() => { draw(); t.needsUpdate = true; }).catch(() => {});
+    LANG_HOOKS.push(() => { draw(); t.needsUpdate = true; });
+    return t;
+  })();
+  const padMat = new THREE.MeshStandardMaterial({map: padTex, emissive: 0xffffff, emissiveMap: padTex, emissiveIntensity: 0.35, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4});
+  // bigger pads: our own pad on each post (the model's pads are hidden), with the logo on its inside face
+  const padBodyMat = new THREE.MeshStandardMaterial({color: 0x0b0b0c, roughness: 0.3, metalness: 0.1});
+  const PW = 0.36, PD = 0.3, PY0 = 0.9, PY1 = 2.9;
+  const padBodies = [], cornerPosts = [];
+  const makePad = (dir, rc) => {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(PW, PY1 - PY0, PD), padBodyMat);
+    body.position.copy(dir.clone().multiplyScalar(rc)); body.position.y = (PY0 + PY1) / 2;
+    body.rotation.y = Math.atan2(-dir.x, -dir.z); body.castShadow = body.receiveShadow = true;
+    scene.add(body); postPts.push(body.position.clone()); padBodies.push(body);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(PW * 0.86, (PY1 - PY0) * 0.8), padMat);
+    m.position.copy(dir.clone().multiplyScalar(rc - PD / 2 - 0.006)); m.position.y = (PY0 + PY1) / 2;
+    m.rotation.y = Math.atan2(-dir.x, -dir.z); // faces the centre of the cage
+    sponsorGroup.add(m);
+    padStops.push({at: m.position.clone(), dir: dir.clone()});
+  };
+  const postPts = [];
+  const padLogo = pts => {
+    const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length, cz = pts.reduce((s, p) => s + p.z, 0) / pts.length;
+    makePad(new THREE.Vector3(cx, 0, cz).normalize(), Math.hypot(cx, cz));
+  };
+  let padMesh = null; model.traverse(o => { if (!padMesh && o.isMesh && /^cage_pads/.test(o.name)) padMesh = o; });
+  if (padMesh) {
+    const pos = padMesh.geometry.attributes.position, v = new THREE.Vector3(), NB = 72, bins = Array.from({length: NB}, () => []);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(padMesh.matrixWorld);
+      const a = (Math.atan2(v.z, v.x) + Math.PI * 2) % (Math.PI * 2);
+      bins[Math.floor(a / (Math.PI * 2) * NB) % NB].push(v.clone());
+    }
+    const start = bins.findIndex(b => !b.length);
+    if (start >= 0) {
+      let run = [];
+      for (let k = 1; k <= NB; k++) {
+        const b = bins[(start + k) % NB];
+        if (b.length) run.push(...b); else if (run.length) { padLogo(run); run = []; }
+      }
+      if (run.length) padLogo(run);
+    }
+    padMesh.visible = false;
+  }
+  if (padStops.length !== 8) { // fallback: posts at the octagon corners
+    padStops.length = 0; postPts.length = 0;
+    for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; makePad(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), 3.55); }
+  }
+  // red and blue corners: two opposite posts, at right angles to the walkway; the top rail section next to each takes the colour
+  {
+    const live = padBodies.filter(b => b.parent);
+    const pick = ang => live.reduce((best, b) => { const d = Math.abs(Math.atan2(Math.sin(Math.atan2(b.position.z, b.position.x) - ang), Math.cos(Math.atan2(b.position.z, b.position.x) - ang))); return !best || d < best.d ? {b, d} : best; }, null)?.b;
+    const red = pick(Math.PI * 0.625), blue = red ? live.reduce((f, b) => !f || b.position.distanceTo(red.position) > f.position.distanceTo(red.position) ? b : f, null) : null;
+    for (const [b, col] of [[red, 0xd61f1f], [blue, 0x1f4fd6]]) if (b) cornerPosts.push({pos: b.position.clone(), col}); // posts stay black: the colour goes on one rail section
+  }
+  // canvas: six sponsor logos placed on the canvas artwork itself (two large above and below the MFL logo, four smaller beside them)
+  const matTex = sponsorTex();
+  const matMat = new THREE.MeshStandardMaterial({map: matTex, emissive: 0xffffff, emissiveMap: matTex, emissiveIntensity: 0.25, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8});
+  let canvasMesh = null; model.traverse(o => { if (!canvasMesh && o.isMesh && /^cage_canvas/.test(o.name)) canvasMesh = o; });
+  let uvW = null;
+  if (canvasMesh && canvasMesh.geometry.attributes.uv) {
+    // map canvas-image coordinates to the floor: fit world x, z = a*u + b*v + c from three canvas corners
+    const P = canvasMesh.geometry.attributes.position, U = canvasMesh.geometry.attributes.uv, mw = canvasMesh.matrixWorld, pts = [];
+    for (let i = 0; i < P.count; i++) pts.push({p: new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(mw), u: U.getX(i), v: U.getY(i)});
+    let best = null, bestA = 0;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) for (let k = j + 1; k < pts.length; k++) {
+      const a = pts[i], b = pts[j], c = pts[k], ar = Math.abs((b.u - a.u) * (c.v - a.v) - (c.u - a.u) * (b.v - a.v));
+      if (ar > bestA) { bestA = ar; best = [a, b, c]; }
+    }
+    if (best && bestA > 1e-4) {
+      const M = new THREE.Matrix3().set(best[0].u, best[0].v, 1, best[1].u, best[1].v, 1, best[2].u, best[2].v, 1).invert();
+      const kx = new THREE.Vector3(best[0].p.x, best[1].p.x, best[2].p.x).applyMatrix3(M), kz = new THREE.Vector3(best[0].p.z, best[1].p.z, best[2].p.z).applyMatrix3(M);
+      uvW = (u, v) => new THREE.Vector3(kx.x * u + kx.y * v + kx.z, 0.91, kz.x * u + kz.y * v + kz.z);
+    }
+  }
+  if (!uvW) uvW = (u, v) => new THREE.Vector3((u - 0.5) * 7.4, 0.91, (v - 0.5) * 7.4);
+  const o0 = uvW(0, 0), uAx = uvW(1, 0).sub(o0), uLen = uAx.length();
+  const imgUp = o0.clone().sub(uvW(0, 1)).normalize(); // the artwork's "up" on the floor
+  const xAx = uAx.clone().normalize(), upY = new THREE.Vector3(0, 1, 0);
+  if (new THREE.Vector3().crossVectors(upY, xAx).dot(imgUp) < 0) xAx.negate();
+  const yAx = new THREE.Vector3().crossVectors(upY, xAx);
+  const matQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAx, yAx, upY));
+  const D = 1932; // spots measured on the canvas artwork: centre x, centre y, width
+  // UFC-style layout, measured on the canvas artwork (centre 966, inner octagon line at 484 px, fence at 966 px):
+  // eight logos in the outer band near the fence (top and bottom upright, left and right running along the side,
+  // four on the angled sides reading toward the centre) and four small ones just outside the inner octagon line
+  const C = 966, s2 = Math.SQRT1_2;
+  const LOGOS = [
+    // every logo's letters point away from the centre, so each reads left to right for someone standing in the middle
+    [C, 241, 560, 0, -1], [C, 1691, 560, 0, 1],                  // top, bottom
+    [241, C, 560, -1, 0], [1691, C, 560, 1, 0],                  // left, right
+    [439, 439, 440, -s2, -s2], [1493, 439, 440, s2, -s2],        // angled sides
+    [439, 1493, 440, -s2, s2], [1493, 1493, 440, s2, s2],
+    [568, 568, 260, -s2, -s2], [1364, 568, 260, s2, -s2],        // small, just outside the inner octagon
+    [568, 1364, 260, -s2, s2], [1364, 1364, 260, s2, s2]
+  ];
+  const ctr = uvW(0.5, 0.5);
+  for (const [px, py, pw, ux, uy] of LOGOS) {
+    const at = uvW(px / D, py / D), w = pw / D * uLen;
+    const yW = uvW((px + ux * 50) / D, (py + uy * 50) / D).sub(at).setY(0).normalize(); // text up, on the floor
+    const xW = new THREE.Vector3().crossVectors(yW, upY);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2.67), matMat);
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xW, yW, upY));
+    m.position.copy(at); m.receiveShadow = true;
+    sponsorGroup.add(m);
+    const dir = new THREE.Vector3(at.x - ctr.x, 0, at.z - ctr.z); if (dir.lengthSq() < 1e-4) dir.set(1, 0, 0); dir.normalize();
+    canvasStops.push({at: at.clone(), dir});
+  }
+  // cage entrance stairs: four steps up to the platform where the walkway arrives (west side)
+  {
+    const PLAT_X = -4.09, PLAT_Y = 0.9, N = 4, RISE = PLAT_Y / N, RUN = 0.3, SW = 1.2;
+    const sy = floorY(model, PLAT_X - N * RUN / 2, 0, 0);
+    const stepMat = new THREE.MeshStandardMaterial({color: 0x111112, roughness: 0.35, metalness: 0.1});
+    const noseMat = new THREE.MeshBasicMaterial({color: 0xff2a1f});
+    const railMat = new THREE.MeshStandardMaterial({color: 0x9a9a9c, metalness: 0.8, roughness: 0.3});
+    for (let i = 0; i < N; i++) {
+      const x0 = PLAT_X - (N - i) * RUN, top = sy + RISE * (i + 1), h = top - sy;
+      const s = new THREE.Mesh(new THREE.BoxGeometry(PLAT_X - x0, h, SW), stepMat);
+      s.position.set((x0 + PLAT_X) / 2, sy + h / 2, 0); s.castShadow = s.receiveShadow = true; scene.add(s);
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.012, SW), noseMat);
+      nose.position.set(x0 + 0.02, top + 0.006, 0); scene.add(nose);
+    }
+    // small carpet at the foot of the stairs: black, MFL logo reading toward the cage
+    {
+      const CL = 1.6, CW = 1.3, cx = PLAT_X - N * RUN - CL / 2 - 0.05;
+      const c = document.createElement('canvas'); c.width = 1040; c.height = 1280;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, c.width, c.height);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const img = new Image();
+      img.onload = () => { const w = 780, h = w * img.height / img.width; g.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h); t.needsUpdate = true; };
+      img.src = 'tex/mfl-logo-white.png';
+      const rug = new THREE.Mesh(new THREE.BoxGeometry(CW, CL, 0.015),
+        [stepMat, stepMat, stepMat, stepMat, new THREE.MeshStandardMaterial({map: t, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}), stepMat]);
+      rug.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
+      rug.position.set(cx, floorY(model, cx, 0, sy) + 0.0075, 0); rug.receiveShadow = true; scene.add(rug);
+    }
+    // no handrails
+    const xb = PLAT_X - N * RUN;
+    for (const zs of []) {
+      for (const [px, py] of [[xb + 0.05, sy], [PLAT_X - 0.05, PLAT_Y]]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 10), railMat);
+        post.position.set(px, py + 0.45, zs); scene.add(post);
+      }
+      const a = new THREE.Vector3(xb + 0.05, sy + 0.9, zs), b = new THREE.Vector3(PLAT_X - 0.05, PLAT_Y + 0.9, zs);
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, a.distanceTo(b), 10), railMat);
+      rail.position.copy(a).add(b).multiplyScalar(0.5);
+      rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      scene.add(rail);
+    }
+  }
+  // top rail pad: a padded band between each pair of posts, sponsor logo on both faces
+  const makeRailTex = (bg, trim) => {
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 192;
+    const g = c.getContext('2d');
+    const draw = () => {
+      g.fillStyle = bg; g.fillRect(0, 0, 2048, 192);
+      g.fillStyle = trim; g.fillRect(0, 0, 2048, 14); g.fillRect(0, 178, 2048, 14);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+      if (BRAND) { drawBrand(g, 512, 96, 760, 150); drawBrand(g, 1536, 96, 760, 150); return; }
+      fitFont(g, L3('SPONSOR'), 700, 130, 'Anton, Impact, sans-serif');
+      g.fillText(L3('SPONSOR'), 512, 100); g.fillText(L3('SPONSOR'), 1536, 100);
+    };
+    draw();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    document.fonts.load('130px Anton').then(() => { draw(); t.needsUpdate = true; }).catch(() => {});
+    LANG_HOOKS.push(() => { draw(); t.needsUpdate = true; });
+    return t;
+  };
+  const railTex = makeRailTex('#0c0c0d', '#ff2a1f');
+  const railFace = new THREE.MeshStandardMaterial({map: railTex, emissive: 0xffffff, emissiveMap: railTex, emissiveIntensity: 0.35, roughness: 0.5});
+  // the top rail section next to the red and the blue corner takes the corner colour
+  const cornerRail = {};
+  for (const [hex, css] of [[0xd61f1f, '#c81818'], [0x1f4fd6, '#1d47c4']]) {
+    const t = makeRailTex(css, '#ffffff');
+    cornerRail[hex] = {face: new THREE.MeshStandardMaterial({map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35, roughness: 0.5}),
+                       body: new THREE.MeshStandardMaterial({color: hex, emissive: hex, emissiveIntensity: 0.3, roughness: 0.4})};
+  }
+  const cornerOf = p => cornerPosts.find(c => c.pos.distanceTo(p) < 0.05);
+  const posts = postPts.slice().sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+  // black chain-link fence panels between the posts
+  const linkTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineCap = 'square';
+    g.beginPath(); g.moveTo(0, 32); g.lineTo(32, 0); g.lineTo(64, 32); g.lineTo(32, 64); g.closePath(); g.stroke();
+    g.beginPath(); g.moveTo(-32, 32); g.lineTo(0, 64); g.moveTo(96, 32); g.lineTo(64, 64); g.moveTo(-32, 32); g.lineTo(0, 0); g.moveTo(96, 32); g.lineTo(64, 0); g.stroke();
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  })();
+  for (let i = 0; i < posts.length; i++) {
+    const a = posts[i], b = posts[(i + 1) % posts.length];
+    const dx = b.x - a.x, dz = b.z - a.z, w = Math.hypot(dx, dz) - PW * 0.6, FY0 = 0.92, FY1 = PY1 - 0.2;
+    if (w <= 0.2) continue;
+    const t = linkTex.clone(); t.needsUpdate = true; t.repeat.set(w / 0.07, (FY1 - FY0) / 0.07);
+    const mat = new THREE.MeshStandardMaterial({color: 0x050505, roughness: 0.5, metalness: 0.4, alphaMap: t, transparent: true, depthWrite: false, side: THREE.DoubleSide});
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, FY1 - FY0), mat);
+    p.position.set((a.x + b.x) / 2, (FY0 + FY1) / 2, (a.z + b.z) / 2);
+    p.rotation.y = -Math.atan2(dz, dx); p.renderOrder = 3;
+    scene.add(p);
+  }
+  // cage door at the top of the stairs: a steel-framed gate in the fence panel facing the walkway, with hinges and a latch
+  {
+    let best = null;
+    for (let i = 0; i < posts.length; i++) {
+      const a = posts[i], b = posts[(i + 1) % posts.length], mx = (a.x + b.x) / 2;
+      if (!best || mx < best.mx) best = {a, b, mx};
+    }
+    if (best) {
+      const {a, b} = best, dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+      let nx = -uz, nz = ux; if (nx * best.mx + nz * ((a.z + b.z) / 2) < 0) { nx = -nx; nz = -nz; } // outward, toward the stairs
+      const DW = Math.min(1.25, L - PW - 0.1), Y0 = 0.94, Y1 = 2.68, T = 0.065;
+      const cx = (a.x + b.x) / 2 + nx * 0.035, cz = (a.z + b.z) / 2 + nz * 0.035, ang = -Math.atan2(dz, dx);
+      const steel = new THREE.MeshStandardMaterial({color: 0x2a2a2c, metalness: 0.75, roughness: 0.32});
+      const door = new THREE.Group(); door.position.set(cx, 0, cz); door.rotation.y = ang; scene.add(door);
+      const part = (w, h, d, x, y, z, m = steel) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); k.castShadow = true; door.add(k); };
+      part(T, Y1 - Y0, T, -DW / 2, (Y0 + Y1) / 2, 0);             // hinge stile
+      part(T, Y1 - Y0, T, DW / 2, (Y0 + Y1) / 2, 0);              // latch stile
+      part(DW + T, T, T, 0, Y1, 0); part(DW + T, T, T, 0, Y0 + 0.03, 0); part(DW, T * 0.8, T * 0.8, 0, (Y0 + Y1) / 2, 0);
+      for (const y of [Y0 + 0.3, Y1 - 0.3]) part(0.06, 0.14, 0.09, -DW / 2 - 0.04, y, 0.02);            // hinges
+      const chrome = new THREE.MeshStandardMaterial({color: 0xbfbfbf, metalness: 0.9, roughness: 0.2});
+      part(0.05, 0.16, 0.05, DW / 2 - 0.09, 1.95, 0.06, chrome); part(0.12, 0.03, 0.03, DW / 2 - 0.03, 1.95, 0.06, chrome); // latch handle
+    }
+  }
+  for (let i = 0; i < posts.length; i++) {
+    const a = posts[i], b = posts[(i + 1) % posts.length];
+    const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) - PW;
+    if (len <= 0.2) continue;
+    // one rail section each: red on the +z side, blue straight across on the -z side (the top of the MFL logo)
+    const ma = Math.atan2((a.z + b.z) / 2, (a.x + b.x) / 2), near = t => Math.abs(Math.atan2(Math.sin(ma - t), Math.cos(ma - t))) < 0.3;
+    const cm = near(Math.PI / 2) ? cornerRail[0xd61f1f] : near(-Math.PI / 2) ? cornerRail[0x1f4fd6] : null;
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.24, 0.16), cm ? [cm.body, cm.body, cm.body, cm.body, cm.face, cm.face] : [padBodyMat, padBodyMat, padBodyMat, padBodyMat, railFace, railFace]);
+    rail.position.set((a.x + b.x) / 2, PY1 - 0.14, (a.z + b.z) / 2);
+    rail.rotation.y = -Math.atan2(dz, dx); rail.castShadow = true;
+    scene.add(rail);
+  }
+  // sponsor banners on the walls behind sections E, F (north) and B, C (south)
+  const gw = []; model.traverse(o => { if (o.isMesh && /^walls_ground/.test(o.name)) gw.push(o); });
+  const BW = 4.6, BH = 1.15, bray = new THREE.Raycaster();
+  // E & F: same big format as the walkout corner banners, sized to the 4.9 m gap between the two columns there
+  for (const [sec, sx, sgn, bw, bh, up] of [['E & F', -0.235, 1, 4.7, 1.88, 3.0], ['B & C', -0.235, -1, 4.7, 1.88, 3.0]]) {
+    const big = bw !== BW;
+    const by = floorY(model, sx, sgn * 10.7, 0) + up;
+    bray.set(new THREE.Vector3(sx, by, sgn * 10.7), new THREE.Vector3(0, 0, sgn)); bray.far = 12;
+    const hit = bray.intersectObjects(gw, false)[0];
+    const bz = hit ? hit.point.z - sgn * 0.06 : sgn * 15.5;
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 512;
+    const g = c.getContext('2d');
+    const draw = () => {
+      if (big && c.height !== Math.round(2048 * bh / bw)) c.height = Math.round(2048 * bh / bw);
+      const H = c.height, bar = big ? 44 : 30;
+      g.clearRect(0, 0, 2048, H);
+      g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, 2048, H);
+      g.fillStyle = '#ff2a1f'; g.fillRect(0, 0, 2048, bar); g.fillRect(0, H - bar, 2048, bar);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const ttl = L3('SPONSOR BANNER'), sub = L3(`YOUR BRAND HERE · SECTIONS ${sec}`).replace(' & ', LANG === 'es' ? ' Y ' : ' & ');
+      if (BRAND) drawBrand(g, 1024, big ? H * 0.44 : 220, 1600, big ? H * 0.56 : 300);
+      else { g.fillStyle = '#ffffff'; fitFont(g, ttl, big ? 1500 : 1200, big ? 300 : 150, 'Anton, Impact, sans-serif'); g.fillText(ttl, 1024, big ? H * 0.45 : 215); }
+      const sb = BRAND ? unBrand(sub) : sub;
+      g.fillStyle = '#a7a7a2'; fitFont(g, sb, big ? 1300 : 1100, big ? 72 : 46, 'Inter, sans-serif'); g.fillText(sb, 1024, big ? H * 0.8 : 360);
+    };
+    draw();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    document.fonts.load('200px Anton').then(() => { draw(); t.needsUpdate = true; }).catch(() => {});
+    LANG_HOOKS.push(() => { draw(); t.needsUpdate = true; });
+    const face = new THREE.MeshStandardMaterial({map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35});
+    const edge = new THREE.MeshStandardMaterial({color: 0x111112, roughness: 0.8});
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.05), [edge, edge, edge, edge, face, face]);
+    m.position.set(sx, by, bz); m.receiveShadow = true; sponsorGroup.add(m);
+    wallBanners.push({sec, at: new THREE.Vector3(sx, by, bz), face: new THREE.Vector3(0, 0, -sgn), w: bw, h: bh, mat: face});
+  }
+  // banners on the walls either side of the fighters' walkout (west wall, facing the cage):
+  // each wall face runs z 1.25-5.15 (north) and -1.3 to -5.22 (south) at x -20.87, between the tunnel and a column
+  // moved to the diagonal corner walls either side of the walkout (inner faces measured from the model, ~5.3 m each)
+  for (const [sec, ax, az, ex, ez] of [['G', -17.48, 10.5, -14.69, 15.02], ['A', -17.61, -10.65, -14.71, -15.13]]) {
+    const dx = ex - ax, dz = ez - az, len = Math.hypot(dx, dz);
+    const nrm = new THREE.Vector3(-dz / len, 0, dx / len);
+    if (nrm.x * -(ax + ex) / 2 + nrm.z * -(az + ez) / 2 < 0) nrm.negate(); // face the cage
+    const WW = 5.0, WH = 2.0, bx = (ax + ex) / 2 + nrm.x * 0.04, bz = (az + ez) / 2 + nrm.z * 0.04;
+    const by = floorY(model, bx + nrm.x, bz + nrm.z, 0) + 3.0;
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 512;
+    const g = c.getContext('2d');
+    const draw = () => {
+      const H = Math.round(2048 * WH / WW); if (c.height !== H) c.height = H; // match the banner's shape so nothing stretches
+      const sub = L3(`YOUR BRAND HERE \u00b7 WALKOUT CORNER \u00b7 SECTION ${sec}`), ttl = L3('SPONSOR BANNER');
+      g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, 2048, H);
+      g.fillStyle = '#ff2a1f'; g.fillRect(0, 0, 2048, 44); g.fillRect(0, H - 44, 2048, 44);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (BRAND) drawBrand(g, 1024, H * 0.44, 1600, H * 0.56);
+      else { g.fillStyle = '#ffffff'; fitFont(g, ttl, 1500, 300, 'Anton, Impact, sans-serif'); g.fillText(ttl, 1024, H * 0.45); }
+      const sb = BRAND ? unBrand(sub) : sub;
+      g.fillStyle = '#a7a7a2'; fitFont(g, sb, 1300, 72, 'Inter, sans-serif'); g.fillText(sb, 1024, H * 0.8);
+    };
+    draw();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    document.fonts.load('200px Anton').then(() => { draw(); t.needsUpdate = true; }).catch(() => {});
+    LANG_HOOKS.push(() => { draw(); t.needsUpdate = true; });
+    const face = new THREE.MeshStandardMaterial({map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35});
+    const edge = new THREE.MeshStandardMaterial({color: 0x111112, roughness: 0.8});
+    const m = new THREE.Mesh(new THREE.BoxGeometry(WW, WH, 0.05), [edge, edge, edge, edge, face, face]);
+    m.position.set(bx, by, bz); m.rotation.y = -Math.atan2(dz, dx); m.receiveShadow = true; sponsorGroup.add(m);
+    wallBanners.push({sec: `${sec} (walkout corner)`, at: new THREE.Vector3(bx, by, bz), face: nrm.clone(), w: WW, h: WH, mat: face});
+  }
+  // floor uplights along both sides of the walkway, shooting beams up as the fighter walks out
+  let ui = 0;
+  for (let x = x0 + 0.6; x <= x1 - 0.4; x += 1.6, ui++) {
+    const fy = floorY(model, x, 0, wy);
+    for (const sgn of [-1, 1]) {
+      const p = new THREE.Vector3(x, fy + 0.18, sgn * (GAP - 0.28));
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.18, 14), headMat); can.position.set(p.x, fy + 0.09, p.z);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshBasicMaterial({color: 0xfff6ea})); bulb.position.copy(p);
+      const mat = beamMat(), beam = new THREE.Mesh(beamGeo, mat); beam.position.copy(p); beam.renderOrder = 5;
+      rigGroup.add(can, bulb, beam);
+      ups.push({p, beam, mat, bulb, sgn, i: ui});
+    }
+  }
+  // (the walkway rails now run through the doorway, logos on both faces: no separate tunnel boards)
+}
+// ---------- cage sponsor tour: canvas, then each post pad in turn, looping until Back
+const padStops = [], canvasStops = [];
+let tourTimer = null;
+function cageTour() {
+  if (!padStops.length) return;
+  clearTimeout(tourTimer);
+  mode = 'tour';
+  controls.enabled = false; controls.autoRotate = false; $('spin').setAttribute('aria-pressed', false); $('home').setAttribute('aria-pressed', false);
+  sponsorGroup.visible = true; $('tSpn').setAttribute('aria-pressed', true);
+  labels.forEach(l => l.visible = false); zoneLbl.forEach(l => l.visible = false);
+  const pads = padStops.slice().sort((a, b) => Math.atan2(a.dir.z, a.dir.x) - Math.atan2(b.dir.z, b.dir.x));
+  const stops = [{kind: 'canvas'}, ...canvasStops.map((c, k) => ({kind: 'mat', n: k + 1, ...c})), ...pads.map((p, k) => ({kind: 'pad', n: k + 1, ...p}))];
+  const up = new THREE.Vector3(0, 1, 0);
+  let i = 0;
+  $('cT').textContent = 'Cage sponsor tour';
+  $('cM').textContent = 'Every sponsor spot in the cage, one after another. Press Back to dollhouse to stop.';
+  $('card').style.display = 'block';
+  const step = () => {
+    if (mode !== 'tour') return;
+    const s = stops[i % stops.length];
+    let pos, tgt;
+    if (s.kind === 'canvas') { pos = new THREE.Vector3(0.01, 8.5, 3.2); tgt = new THREE.Vector3(0, 0.9, 0); $('cS').textContent = 'Canvas · centre logo'; }
+    else if (s.kind === 'mat') { tgt = s.at; pos = s.at.clone().addScaledVector(s.dir, -Math.min(2.2, s.at.length())); pos.y = 2.8; $('cS').textContent = `Canvas logo ${s.n} of ${canvasStops.length}`; }
+    else { tgt = s.at; pos = s.at.clone().addScaledVector(s.dir, -3.4); pos.y = 2.2; $('cS').textContent = `Post pad ${s.n} of ${pads.length} · inside face`; }
+    const m = new THREE.Matrix4().lookAt(pos, tgt, up);
+    fly(pos, new THREE.Quaternion().setFromRotationMatrix(m), 50, () => { tourTimer = setTimeout(() => { i++; step(); }, 1800); });
+  };
+  step();
+}
+$('tSpn').onclick = () => { sponsorGroup.visible = !sponsorGroup.visible; $('tSpn').setAttribute('aria-pressed', sponsorGroup.visible); };
+
+// ---------- naming rights: Piso 2 title partner (LED ribbon), suite nameplates, VIP bar signs
+const nrGroup = new THREE.Group(); scene.add(nrGroup);
+let nrOn = true, ribbonMat = null, ribbonOrig = null, ribbonNR = null;
+const NR = [], nrById = {};
+function syncNR() {
+  nrGroup.visible = nrOn && !!groups.bal[0]?.visible;
+  if (ribbonMat && ribbonNR) { ribbonMat.emissiveMap = nrOn ? ribbonNR : ribbonOrig; ribbonMat.needsUpdate = true; }
+}
+function fitFont(g, text, max, size, fam) {
+  let s = size; g.font = `${s}px ${fam}`;
+  while (g.measureText(text).width > max && s > 20) { s -= 4; g.font = `${s}px ${fam}`; }
+}
+function signTex(title, sub) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+  const g = c.getContext('2d');
+  const draw = () => {
+    g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, 1024, 256);
+    g.fillStyle = '#ff2a1f'; g.fillRect(0, 0, 1024, 14); g.fillRect(0, 242, 1024, 14);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff'; fitFont(g, L3(title), 960, 124, 'Anton, Impact, sans-serif'); g.fillText(L3(title), 512, 108);
+    if (BRAND && /\[BRAND\]/.test(sub)) { // "PRESENTED BY" and the visitor's logo
+      const pre = L3('PRESENTED BY'); g.font = '38px Inter, sans-serif'; const tw = g.measureText(pre).width;
+      g.fillStyle = '#39ff14'; g.textAlign = 'right'; g.fillText(pre, 500, 204); g.textAlign = 'center'; drawBrand(g, 700, 204, 360, 70);
+    } else { g.fillStyle = '#39ff14'; fitFont(g, L3(sub), 960, 38, 'Inter, sans-serif'); g.fillText(L3(sub), 512, 204); }
+  };
+  draw();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  LANG_HOOKS.push(() => { draw(); t.needsUpdate = true; });
+  return t;
+}
+function sign(w, h, title, sub, pos, face) {
+  const grp = new THREE.Group();
+  const t = signTex(title, sub);
+  const mat = new THREE.MeshStandardMaterial({map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.9, roughness: 0.5});
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.06), new THREE.MeshStandardMaterial({color: 0x111112, roughness: 0.8}));
+  const fr = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); fr.position.z = 0.032;
+  const bk = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); bk.position.z = -0.032; bk.rotation.y = Math.PI;
+  grp.add(body, fr, bk);
+  grp.position.copy(pos); grp.rotation.y = Math.atan2(face.x, face.z);
+  nrGroup.add(grp);
+  return grp;
+}
+function buildNaming(model, d) {
+  const cage = new THREE.Vector3(0, 0, 0);
+  const bars = [];
+  for (const [mesh, name] of [['bar_balcony_1', 'Balcony bar'], ['bar_room_counter', 'Bar room']]) {
+    const o = model.getObjectByName(mesh); if (!o) continue;
+    const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const alongX = sz.x >= sz.z;
+    const f = alongX ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+    if (f.dot(cage.clone().sub(c)) < 0) f.negate();
+    bars.push({mesh, name, b, sz, c, alongX, f});
+  }
+  // the bar in the south alcove carries the Piso 2 VIP banner on the wall behind it
+  const inAlcove = c => c.x > -8.5 && c.x < 13.5 && Math.abs(c.z) > 16 && Math.abs(c.z) < 22.5;
+  const vip = bars.find(x => inAlcove(x.c)) || bars.find(x => x.mesh === 'bar_balcony_1');
+  for (const x of bars) {
+    if (x === vip) continue;
+    const len = THREE.MathUtils.clamp((x.alongX ? x.sz.x : x.sz.z) * 0.8, 2, 4);
+    const p = new THREE.Vector3(x.c.x, x.b.max.y + 0.9, x.c.z);
+    sign(len, len / 4, 'VIP CLUB', 'PRESENTED BY [BRAND]', p, x.f);
+    NR.push({id: 'vip-bar', kind: 'bar', name: 'VIP Club presented by [Brand]', status: 'Available', at: p, face: x.f, dist: 7});
+  }
+  if (false) { // Piso 2 VIP banner: not offered
+    const walls = []; model.traverse(o => { if (o.isMesh && /^walls_balcony/.test(o.name)) walls.push(o); });
+    const y = vip.b.max.y + 1.7, from = new THREE.Vector3(vip.c.x, y, vip.c.z);
+    const hit = new THREE.Raycaster(from, vip.f.clone().negate(), 0, 8).intersectObjects(walls, false)[0];
+    const back = hit ? hit.distance - 0.06 : (vip.alongX ? vip.sz.z : vip.sz.x) / 2 + 0.8;
+    const p = from.clone().addScaledVector(vip.f, -back);
+    const w = THREE.MathUtils.clamp((vip.alongX ? vip.sz.x : vip.sz.z) * 1.1, 3.5, 6);
+    sign(w, w / 4, '[BRAND] VIP · PISO 2', 'NAMING RIGHTS AVAILABLE', p, vip.f);
+    NR.unshift({id: 'level', kind: 'level', name: 'Piso 2 VIP', status: 'Available', at: p, face: vip.f, dist: 9});
+  }
+  if (false) {
+    const img = new Image();
+    img.onload = () => {
+      const W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const horiz = W >= H, L = horiz ? W : H, T = horiz ? H : W, N = 6, seg = L / N;
+      const txt = '[BRAND] SUITES · PISO 2';
+      for (let i = 1; i < N; i += 2) {
+        g.save();
+        if (horiz) g.translate(seg * i + seg / 2, H / 2); else { g.translate(W / 2, seg * i + seg / 2); g.rotate(Math.PI / 2); }
+        g.fillStyle = '#0c0c0d'; g.fillRect(-seg / 2, -T / 2, seg, T);
+        g.fillStyle = '#ff2a1f'; g.fillRect(-seg / 2, -T / 2, seg, T * 0.08); g.fillRect(-seg / 2, T / 2 - T * 0.08, seg, T * 0.08);
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+        fitFont(g, txt, seg * 0.9, T * 0.62, 'Anton, Impact, sans-serif'); g.fillText(txt, 0, T * 0.03);
+        g.restore();
+      }
+      ribbonOrig = ribbonMat.emissiveMap;
+      const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      ribbonNR = t; syncNR();
+    };
+    img.src = 'tex/ribbon.png';
+  }
+  for (const b of wallBanners) NR.push({id: 'banner-' + b.sec.toLowerCase().replace(/[^a-z]/g, ''), kind: 'banner', name: `Wall banner · Sections ${b.sec}`, status: 'Available', at: b.at, face: b.face, dist: 11, sec: b.sec, w: b.w, h: b.h});
+  for (const n of NR) nrById[n.id] = n;
+  const row = n => `<button data-n="${n.id}"><span>${n.name}</span><b>${n.status}</b></button>`;
+  $('nrl').innerHTML = `<p>VIP Club</p>${NR.filter(n => n.kind === 'bar').map(row).join('')}<p>Wall banners</p>${NR.filter(n => n.kind === 'banner').map(row).join('')}`;
+  $('nrl').onclick = e => { const b = e.target.closest('button'); if (b) flyNR(nrById[b.dataset.n]); };
+  syncNR();
+}
+// ---------- bars: zoom to each bar on both floors
+const BARS = [];
+function buildBars(model) {
+  const list = [
+    ['bar_ground_1', 'North-west bar', 'Ground floor'], ['bar_ground_2', 'East bar (behind D)', 'Ground floor'], ['bar_ground_3', 'South-east bar', 'Ground floor'],
+    ['bar_balcony_1', 'North-east bar', 'Piso 2'], ['bar_room_counter', 'VIP Club bar', 'Piso 2']
+  ];
+  for (const [mesh, name, level] of list) {
+    const o = model.getObjectByName(mesh); if (!o) continue;
+    const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+    BARS.push({id: mesh, name, level, c, len: Math.max(sz.x, sz.z)});
+  }
+  $('barl').innerHTML = ['Ground floor', 'Piso 2'].map(l => `<p>${l}</p>` + BARS.filter(b => b.level === l).map(b => `<button data-b="${b.id}"><span>${b.name}</span><b>${b.len.toFixed(1)} m</b></button>`).join('')).join('');
+  $('barl').onclick = e => { const btn = e.target.closest('button'); if (btn) flyBar(BARS.find(b => b.id === btn.dataset.b)); };
+}
+function flyBar(b) {
+  if (!b) return;
+  clearTimeout(tourTimer);
+  setBalcony(b.level === 'Piso 2'); // hide the balcony to see the ground-floor bars
+  mode = 'home';
+  controls.enabled = false; controls.autoRotate = false; $('spin').setAttribute('aria-pressed', false);
+  $('home').setAttribute('aria-pressed', false);
+  const toC = new THREE.Vector3(-b.c.x, 0, -b.c.z).normalize();
+  const dist = THREE.MathUtils.clamp(b.len * 1.2, 5, 14);
+  const pos = b.c.clone().addScaledVector(toC, dist); pos.y = b.c.y + dist * 0.5;
+  const m = new THREE.Matrix4().lookAt(pos, b.c, new THREE.Vector3(0, 1, 0));
+  fly(pos, new THREE.Quaternion().setFromRotationMatrix(m), 45, () => { controls.target.copy(b.c); controls.enabled = true; controls.update(); });
+  $('cT').textContent = b.name;
+  $('cS').textContent = `${b.level} · ${b.len.toFixed(1)} m counter`;
+  $('cM').textContent = 'Drag to look around the bar, scroll or pinch to zoom.';
+  $('card').style.display = 'block';
+}
+function flyNR(n) {
+  if (!n) return;
+  nrOn = true; $('tNr').setAttribute('aria-pressed', true);
+  setBalcony(true);
+  mode = 'home';
+  controls.enabled = false; controls.autoRotate = false; $('spin').setAttribute('aria-pressed', false);
+  $('home').setAttribute('aria-pressed', false);
+  labels.forEach(l => l.visible = true);
+  const c = n.at.clone();
+  const pos = c.clone().addScaledVector(n.face, n.dist); pos.y = c.y - (n.kind === 'level' ? 2 : 1.2);
+  const m = new THREE.Matrix4().lookAt(pos, c, new THREE.Vector3(0, 1, 0));
+  fly(pos, new THREE.Quaternion().setFromRotationMatrix(m), 50, () => { controls.target.copy(c); controls.enabled = true; controls.update(); });
+  $('cT').textContent = n.name;
+  $('cS').textContent = `Naming rights · ${n.status}`;
+  $('cM').textContent = n.kind === 'level'
+    ? 'Title partner for the Piso 2 VIP room: a banner on the wall behind the bar. Included in the deal: your branding and logos of your choice throughout the room (95 m²).'
+    : n.kind === 'suite' ? 'A lit nameplate above the suite glass: "The [Brand] Suite". 5.0 × 3.5 m, standing view over the cage.'
+    : n.kind === 'banner' ? `A ${n.w} × ${n.h} m sponsor banner on the wall behind sections ${n.sec}, facing the cage and seen from across the arena.` : 'A lit sign over the bar: "VIP Club presented by [Brand]".';
+  $('card').style.display = 'block';
+  const h = 'nr-' + n.id;
+  if (location.hash.slice(1) !== h) { skipHash = true; location.hash = h; }
+}
+// ---------- sponsor ads on the LED ribbon and the centre-hung screen, rotating with the venue's own graphics
+const screens = [];
+let adsOn = true, adIdx = 0;
+const ADS = [
+  {bg: '#ff2a1f', fg: '#ffffff', sub: '#0c0c0d', title: 'YOUR BRAND HERE', line: 'SPONSOR AD \u00b7 LED SCREENS'},
+  {bg: '#0c0c0d', fg: '#ffffff', sub: '#ff2a1f', title: 'SPONSOR AD', line: 'YOUR BRAND HERE \u00b7 MFL ARENA'},
+  {bg: '#f2f2ef', fg: '#0c0c0d', sub: '#ff2a1f', title: 'YOUR BRAND HERE', line: 'OFFICIAL PARTNER \u00b7 MFL'}
+];
+function adTexture(W, H, ad) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const horiz = W >= H, L = horiz ? W : H, T = horiz ? H : W;
+  const n = Math.max(1, Math.round(L / (T * 4))), seg = L / n; // repeat the ad in ~4:1 panels along the screen
+  for (let i = 0; i < n; i++) {
+    g.save();
+    if (horiz) g.translate(seg * i + seg / 2, H / 2); else { g.translate(W / 2, seg * i + seg / 2); g.rotate(Math.PI / 2); }
+    g.fillStyle = ad.bg; g.fillRect(-seg / 2, -T / 2, seg, T);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const ttl = L3(ad.title), ln = L3(BRAND ? unBrand(ad.line) : ad.line);
+    if (BRAND) drawBrand(g, 0, -T * 0.1, seg * 0.8, T * 0.56);
+    else { g.fillStyle = ad.fg; fitFont(g, ttl, seg * 0.85, T * 0.5, 'Anton, Impact, sans-serif'); g.fillText(ttl, 0, -T * 0.08); }
+    g.fillStyle = ad.sub; fitFont(g, ln, seg * 0.8, T * 0.16, 'Inter, sans-serif'); g.fillText(ln, 0, T * 0.3);
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  return t;
+}
+function addScreen(mat, src) {
+  const s = {mat, orig: mat.emissiveMap, ads: []};
+  screens.push(s);
+  const img = new Image();
+  img.onload = () => {
+    const go = () => {
+      const old = [...s.ads, s.tk, s.origB].filter(Boolean);
+      s.ads = ADS.map(a => adTexture(img.naturalWidth, img.naturalHeight, a)); s.tk = adTexture(img.naturalWidth, img.naturalHeight, TAKEOVER_AD);
+      s.origB = null;
+      if (BRAND && /ribbon/.test(src)) { // the venue's own ribbon graphic has a SPONSOR box in the middle: put the logo there too
+        const W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const x0 = W * 0.338, x1 = W * 0.661; g.fillStyle = '#000'; g.fillRect(x0, H * 0.07, x1 - x0, H * 0.86);
+        drawBrand(g, (x0 + x1) / 2, H / 2, (x1 - x0) * 0.92, H * 0.78);
+        const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; s.origB = t;
+      }
+      showAd(); old.forEach(t => t.dispose());
+    };
+    document.fonts.load('100px Anton').then(go, go); LANG_HOOKS.push(go);
+  };
+  img.src = src;
+}
+function showAd() {
+  for (const s of screens) {
+    const t = takeover && s.tk ? s.tk : adsOn && adIdx > 0 && s.ads[adIdx - 1] ? s.ads[adIdx - 1] : (BRAND && s.origB) || s.orig;
+    if (s.mat.emissiveMap !== t) { s.mat.emissiveMap = t; s.mat.needsUpdate = true; }
+  }
+}
+setInterval(() => { adIdx = (adIdx + 1) % (ADS.length + 1); showAd(); }, 6000); // slot 0 is the venue's own graphic
+
+// ---------- arena naming rights takeover: house lights drop, the brand takes every screen and wall banner, the camera sweeps the room
+let takeover = false, tkPrev = null, tkKeep = false;
+const TAKEOVER_AD = {bg: '#0c0c0d', fg: '#ffffff', sub: '#ff2a1f', title: '[BRAND] ARENA', line: 'POWERED BY QUARRY STUDIOS'};
+function brandTex(w, h) {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = Math.round(2048 * h / w);
+  const g = c.getContext('2d'), t = new THREE.CanvasTexture(c);
+  const draw = () => {
+    const H = c.height;
+    g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, 2048, H);
+    g.fillStyle = '#ff2a1f'; g.fillRect(0, 0, 2048, 44); g.fillRect(0, H - 44, 2048, 44);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const a = L3('[BRAND] ARENA'), b = L3('POWERED BY QUARRY STUDIOS');
+    if (BRAND) { drawBrand(g, 1024, H * 0.4, 1500, H * 0.5); const t2 = L3('ARENA \u00b7 POWERED BY QUARRY STUDIOS'); g.fillStyle = '#ff2a1f'; fitFont(g, t2, 1500, Math.round(H * 0.11), 'Inter, sans-serif'); g.fillText(t2, 1024, H * 0.8); return; }
+    g.fillStyle = '#ffffff'; fitFont(g, a, 1800, Math.round(H * 0.42), 'Anton, Impact, sans-serif'); g.fillText(a, 1024, H * 0.44);
+    g.fillStyle = '#ff2a1f'; fitFont(g, b, 1500, Math.round(H * 0.11), 'Inter, sans-serif'); g.fillText(b, 1024, H * 0.77);
+  };
+  draw(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  LANG_HOOKS.push(() => { draw(); t.needsUpdate = true; });
+  return t;
+}
+function startTakeover() {
+  clearTimeout(tourTimer);
+  if (!takeover) tkPrev = {lightsOn, show};
+  takeover = true; lightsOn = true; show = true;
+  $('tLit').setAttribute('aria-pressed', true); $('tShow').setAttribute('aria-pressed', true); $('tko').setAttribute('aria-pressed', true);
+  sponsorGroup.visible = true; $('tSpn').setAttribute('aria-pressed', true);
+  setBalcony(true);
+  for (const b of wallBanners) if (b.mat) {
+    b.orig = b.orig || b.mat.map; b.tk = b.tk || brandTex(b.w, b.h);
+    b.mat.map = b.mat.emissiveMap = b.tk; b.mat.emissiveIntensity = 0.7; b.mat.needsUpdate = true;
+  }
+  showAd();
+  mode = 'tour';
+  controls.enabled = false; controls.autoRotate = false; $('spin').setAttribute('aria-pressed', false); $('home').setAttribute('aria-pressed', false);
+  labels.forEach(l => l.visible = false); zoneLbl.forEach(l => l.visible = false);
+  $('cT').textContent = '[Brand] Arena';
+  $('cS').textContent = 'Arena naming rights · Available';
+  $('cM').textContent = 'Your brand takes over the venue: the centre-hung screen, the LED ribbon and all four wall banners, plus the venue name on every ticket, post and broadcast: "[Brand] Arena powered by Quarry Studios". Press Back to dollhouse to stop.';
+  $('card').style.display = 'block';
+  const C = new THREE.Vector3(0, 2, 0), R = 30, Y = 21, UP = new THREE.Vector3(0, 1, 0);
+  const a0 = Math.atan2(camera.position.x, camera.position.z);
+  const at = a => new THREE.Vector3(Math.sin(a) * R, Y, Math.cos(a) * R);
+  const lookQ = (p, c) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p, c, UP));
+  const finish = () => { // settle on the cage with the screen above it and the B & C banner behind it
+    const pos = new THREE.Vector3(0.01, 11, 13), tgt = new THREE.Vector3(0, 3, -8);
+    tkKeep = true;
+    fly(pos, lookQ(pos, tgt), 52, () => { mode = 'home'; controls.target.copy(tgt); controls.enabled = true; controls.update(); });
+    tkKeep = false;
+  };
+  tkKeep = true;
+  fly(at(a0), lookQ(at(a0), C), 45, () => {
+    if (!takeover) return;
+    if (reduce) return finish();
+    const t0 = performance.now(), dur = 16000;
+    anim = now => {
+      const t = Math.min(1, (now - t0) / dur), e = t * t * (3 - 2 * t);
+      const p = at(a0 + e * Math.PI * 2); camera.position.copy(p); camera.quaternion.copy(lookQ(p, C));
+      if (t >= 1) { anim = null; finish(); }
+    };
+  });
+  tkKeep = false;
+}
+function endTakeover() {
+  if (!takeover) return;
+  takeover = false;
+  if (tkPrev) { lightsOn = tkPrev.lightsOn; show = tkPrev.show; }
+  $('tLit').setAttribute('aria-pressed', lightsOn); $('tShow').setAttribute('aria-pressed', show); $('tko').setAttribute('aria-pressed', false);
+  for (const b of wallBanners) if (b.mat && b.orig) { b.mat.map = b.mat.emissiveMap = b.orig; b.mat.emissiveIntensity = 0.35; b.mat.needsUpdate = true; }
+  showAd();
+}
+$('tko').onclick = () => takeover ? goHome() : startTakeover();
+// ---------- fight night: a fan in every seat and two fighters in the cage (toggle)
+let crowdOn = false, crowdFloor = null, crowdBal = null, crowdSeats = [], fighters = [];
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
+function makeCrowd(list) {
+  const body = new THREE.CapsuleGeometry(0.17, 0.42, 4, 8); body.translate(0, -0.42, 0);
+  const head = new THREE.SphereGeometry(0.11, 10, 8);
+  const shirt = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({roughness: 0.9}), list.length);
+  const heads = new THREE.InstancedMesh(head, new THREE.MeshStandardMaterial({roughness: 0.8}), list.length);
+  const SH = [0x111111, 0x1d1d1f, 0xf2f2ef, 0xff2a1f, 0x6b6b6b, 0x23324a, 0x8a1c14, 0xd9d9d4];
+  const SK = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0xa1665e];
+  const c = new THREE.Color();
+  list.forEach((s, i) => {
+    shirt.setColorAt(i, c.setHex(SH[(i * 7 + 3) % SH.length]));
+    heads.setColorAt(i, c.setHex(SK[(i * 5 + 1) % SK.length]));
+  });
+  shirt.frustumCulled = heads.frustumCulled = false; // instances span the whole arena
+  const grp = new THREE.Group(); grp.add(shirt, heads); grp.visible = false; scene.add(grp);
+  grp.userData = {shirt, heads, list};
+  return grp;
+}
+function makeFighter(trunks) {
+  const skin = new THREE.MeshStandardMaterial({color: 0xc68642, roughness: 0.6});
+  const short = new THREE.MeshStandardMaterial({color: trunks, roughness: 0.7});
+  const glove = new THREE.MeshStandardMaterial({color: trunks, roughness: 0.4});
+  const f = new THREE.Group(), body = new THREE.Group(); f.add(body);
+  const add = (geo, mat, x, y, z, parent = body) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const legs = [-0.12, 0.12].map(x => { const g = new THREE.Group(); g.position.set(x, 0.9, 0); body.add(g); add(new THREE.CapsuleGeometry(0.075, 0.7, 4, 8), skin, 0, -0.45, 0, g); return g; });
+  add(new THREE.BoxGeometry(0.36, 0.26, 0.22), short, 0, 0.92, 0);
+  add(new THREE.CapsuleGeometry(0.17, 0.38, 4, 10), skin, 0, 1.28, 0);
+  add(new THREE.SphereGeometry(0.115, 14, 10), skin, 0, 1.72, 0.02);
+  const arms = [-0.24, 0.24].map(x => {
+    const g = new THREE.Group(); g.position.set(x, 1.48, 0.02); body.add(g);
+    const reach = new THREE.Group(); g.add(reach);
+    add(new THREE.CapsuleGeometry(0.055, 0.42, 4, 8), skin, 0, 0, 0.26, reach).rotation.x = Math.PI / 2;
+    add(new THREE.SphereGeometry(0.075, 12, 10), glove, 0, 0, 0.52, reach);
+    return {g, reach};
+  });
+  f.userData = {body, legs, arms};
+  f.visible = false; scene.add(f);
+  return f;
+}
+function buildCrowd(d) {
+  crowdSeats = d.seats.filter(s => s.zone === 'floor' || s.zone === 'cageside' || s.zone === 'balcony');
+  crowdFloor = makeCrowd(crowdSeats.filter(s => s.zone !== 'balcony'));
+  crowdBal = makeCrowd(crowdSeats.filter(s => s.zone === 'balcony'));
+  fighters = [makeFighter(0xff2a1f), makeFighter(0x2a6bff)];
+  syncCrowd();
+}
+function syncCrowd() {
+  if (!crowdFloor) return;
+  crowdFloor.visible = crowdOn;
+  crowdBal.visible = crowdOn && !!groups.bal[0]?.visible;
+  fighters.forEach(f => f.visible = crowdOn);
+}
+function updateCrowd(now) {
+  if (!crowdOn || !crowdFloor) return;
+  const t = now / 1000, hype = show ? 1 : 0.35;
+  for (const grp of [crowdFloor, crowdBal]) {
+    if (!grp.visible) continue;
+    const {shirt, heads, list} = grp.userData;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i].eye, ph = i * 1.7;
+      const jump = Math.max(0, Math.sin(t * (3 + (i % 5) * 0.4) + ph)) * 0.06 * hype;
+      _p.set(e[0], e[1] + jump, e[2]); _m4.compose(_p, _q, _s); heads.setMatrixAt(i, _m4);
+      _p.y -= 0.16; _m4.compose(_p, _q, _s); shirt.setMatrixAt(i, _m4);
+    }
+    shirt.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true;
+  }
+  // two fighters circling and trading jabs on the canvas
+  const a = t * 0.45, R = 0.85, Y = 0.905;
+  fighters.forEach((f, k) => {
+    const ang = a + k * Math.PI, other = a + (1 - k) * Math.PI;
+    f.position.set(Math.cos(ang) * R, Y, Math.sin(ang) * R);
+    f.rotation.y = Math.atan2(Math.cos(other) * R - f.position.x, Math.sin(other) * R - f.position.z);
+    const {body, legs, arms} = f.userData;
+    body.position.y = Math.abs(Math.sin(t * 5 + k)) * 0.04;
+    legs[0].rotation.x = Math.sin(t * 5 + k) * 0.25; legs[1].rotation.x = -legs[0].rotation.x;
+    arms.forEach((arm, j) => {
+      const p = Math.pow(Math.max(0, Math.sin(t * 3.2 + k * 1.3 + j * Math.PI)), 10); // quick jab, then back to guard
+      arm.g.rotation.x = -0.55 + p * 0.45;
+      arm.reach.scale.z = 0.55 + p * 0.5;
+    });
+  });
+}
+$('tAds').onclick = () => { adsOn = !adsOn; $('tAds').setAttribute('aria-pressed', adsOn); showAd(); };
+$('tLit').onclick = () => { lightsOn = !lightsOn; if (!lightsOn) show = false; $('tLit').setAttribute('aria-pressed', lightsOn); $('tShow').setAttribute('aria-pressed', show); };
+$('tShow').onclick = () => { show = !show; if (show) lightsOn = true; $('tLit').setAttribute('aria-pressed', lightsOn); $('tShow').setAttribute('aria-pressed', show); };
+// ---------- suite furniture: two sofas, two sofa chairs and a long middle bench (feet up or extra seats), 14 guests
+const furnGroup = new THREE.Group(); scene.add(furnGroup);
+const couchMat = new THREE.MeshStandardMaterial({color: 0xf4f2ed, roughness: 0.85});
+const chairMat = new THREE.MeshStandardMaterial({color: 0xebe8e0, roughness: 0.85});
+const plinthMat = new THREE.MeshStandardMaterial({color: 0x1a1a1b, roughness: 0.6});
+function seatPiece(parent, w, n, mat, x, z, rot = 0) { // faces local -z (toward the glass) before rot
+  const p = new THREE.Group();
+  const add = (sx, sy, sz, px, py, pz, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.position.set(px, py, pz); b.castShadow = b.receiveShadow = true; p.add(b); };
+  add(w - 0.1, 0.1, 0.75, 0, 0.05, 0, plinthMat);
+  add(w, 0.22, 0.85, 0, 0.21, 0, mat);
+  const cw = (w - 0.3) / n;
+  for (let i = 0; i < n; i++) add(cw - 0.04, 0.12, 0.66, -w / 2 + 0.15 + cw * (i + 0.5), 0.38, -0.06, mat);
+  add(w, 0.5, 0.2, 0, 0.57, 0.325, mat);
+  add(0.15, 0.32, 0.85, -w / 2 + 0.075, 0.48, 0, mat); add(0.15, 0.32, 0.85, w / 2 - 0.075, 0.48, 0, mat);
+  p.position.set(x, 0, z); p.rotation.y = rot; parent.add(p);
+}
+function bench(parent, len, x, z) { // long upholstered bench down the middle, along the suite's depth
+  const add = (sx, sy, sz, py, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.position.set(x, py, z); b.castShadow = b.receiveShadow = true; parent.add(b); };
+  add(0.5, 0.1, len - 0.1, 0.05, plinthMat);
+  add(0.6, 0.34, len, 0.27, couchMat);
+}
+// the seven suite floors from the model (x, z corners): 4.9 m wide, 3.4 m deep
+const SUITE_FLOORS = [
+  [[13.41, 8.99], [13.41, 4.08], [16.82, 4.08], [16.82, 8.99]],
+  [[-16.2, 14.45], [-18.74, 10.24], [-15.82, 8.49], [-13.29, 12.69]],
+  [[-18.79, 10.16], [-21.33, 5.95], [-18.4, 4.19], [-15.87, 8.4]],
+  [[-21.37, 5.87], [-23.91, 1.66], [-20.99, -0.09], [-18.45, 4.11]],
+  [[-18.45, -4.44], [-20.99, -0.23], [-23.9, -1.99], [-21.37, -6.19]],
+  [[-15.87, -8.73], [-18.4, -4.53], [-21.32, -6.28], [-18.79, -10.49]],
+  [[-13.28, -13.03], [-15.82, -8.82], [-18.73, -10.58], [-16.2, -14.78]]
+];
+// white tablecloth draped over each high-top: covers the top and hangs over the edge in soft folds
+const clothMat = new THREE.MeshStandardMaterial({color: 0xf2f0ea, roughness: 0.92, side: THREE.DoubleSide});
+let clothGeo = null;
+function tableCloth(parent, x, z, r) {
+  if (!clothGeo) {
+    const R = r + 0.035, TOPY = 1.078, HEM = 0.6, N = 64, ROWS = 10;
+    const top = new THREE.CircleGeometry(R, N); top.rotateX(-Math.PI / 2); top.translate(0, TOPY, 0);
+    const skirt = new THREE.CylinderGeometry(R, R, TOPY - HEM, N, ROWS, true); skirt.translate(0, (TOPY + HEM) / 2, 0);
+    const p = skirt.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const drop = (TOPY - v.y) / (TOPY - HEM), a = Math.atan2(v.z, v.x);
+      const rr = R + drop * (0.02 + 0.014 * Math.sin(a * 10)); // flares a little and falls into folds toward the hem
+      p.setXYZ(i, Math.cos(a) * rr, v.y - drop * drop * 0.015 * (1 + Math.cos(a * 10)), Math.sin(a) * rr);
+    }
+    skirt.computeVertexNormals();
+    const roll = new THREE.TorusGeometry(R, 0.006, 6, N); roll.rotateX(Math.PI / 2); roll.translate(0, TOPY, 0);
+    clothGeo = [top, skirt, roll];
+  }
+  for (const g of clothGeo) { const m = new THREE.Mesh(g, clothMat); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; parent.add(m); }
+}
+function highTable(parent, r, x, z, stools) { // round high-top, stools spaced around it
+  const add = (geo, m, px, py, pz) => { const b = new THREE.Mesh(geo, m); b.position.set(px, py, pz); b.castShadow = b.receiveShadow = true; parent.add(b); };
+  add(new THREE.CylinderGeometry(r, r, 0.05, 32), chairMat, x, 1.05, z);
+  tableCloth(parent, x, z, r);
+  add(new THREE.CylinderGeometry(0.04, 0.04, 1.02, 10), plinthMat, x, 0.51, z);
+  add(new THREE.CylinderGeometry(0.25, 0.25, 0.03, 20), plinthMat, x, 0.015, z);
+  for (let i = 0; i < stools; i++) {
+    const a = Math.PI / 4 + i * Math.PI * 2 / stools, sx = x + Math.cos(a) * 0.69, sz = z + Math.sin(a) * 0.69;
+    highChair(parent, sx, sz, x, z);
+  }
+}
+function highChair(parent, sx, sz, tx, tz) { // bar-height chair with a backrest, facing the table
+  const g = new THREE.Group();
+  const add = (geo, m, px, py, pz) => { const b = new THREE.Mesh(geo, m); b.position.set(px, py, pz); b.castShadow = b.receiveShadow = true; g.add(b); };
+  add(new THREE.BoxGeometry(0.44, 0.07, 0.42), couchMat, 0, 0.76, 0);
+  add(new THREE.BoxGeometry(0.44, 0.4, 0.06), couchMat, 0, 1.0, 0.19);
+  for (const lx of [-0.18, 0.18]) for (const lz of [-0.17, 0.17]) add(new THREE.CylinderGeometry(0.015, 0.015, 0.74, 8), plinthMat, lx, 0.37, lz);
+  add(new THREE.BoxGeometry(0.38, 0.02, 0.02), plinthMat, 0, 0.3, -0.17);
+  const fx = tx - sx, fz = tz - sz;
+  g.position.set(sx, 0, sz); g.rotation.y = Math.atan2(-fx, -fz);
+  parent.add(g);
+}
+function highTopAt(parent, x, z, r, stools) { // round high-top on the balcony; stools at the given seat spots
+  const add = (geo, m, px, py, pz) => { const b = new THREE.Mesh(geo, m); b.position.set(px, py, pz); b.castShadow = b.receiveShadow = true; parent.add(b); };
+  add(new THREE.CylinderGeometry(r, r, 0.05, 32), chairMat, x, 1.05, z);
+  tableCloth(parent, x, z, r);
+  add(new THREE.CylinderGeometry(0.04, 0.04, 1.02, 10), plinthMat, x, 0.51, z);
+  add(new THREE.CylinderGeometry(0.25, 0.25, 0.03, 20), plinthMat, x, 0.015, z);
+  for (const [sx, sz] of stools) { const dx = sx - x, dz = sz - z, d = Math.hypot(dx, dz) || 1, k = Math.max(d, 0.69) / d; highChair(parent, x + dx * k, z + dz * k, x, z); } // clear of the cloth
+}
+let colPts = [];
+function clearOfColumns(x, z, r) { for (const p of colPts) if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r) return false; return true; }
+// per suite (same order as SUITE_FLOORS): high-top x, z and the two sofa-chair spots, checked against the
+// model's walls, railings and balcony columns so nothing overlaps them or runs off the suite floor
+const SUITE_SHIFT = {1: [2, -0.4], 3: [4, 0.45], 4: [3, 0.3]}; // suite 4 slides 0.45 m toward suite 5 and suite 5 0.3 m toward suite 4, giving their neighbours more room
+const suiteShift = {};
+const SUITE_FIT = [
+  [0, 0.85, [[-1.25, 1.1], [1.8, 1.15]]],
+  [0.25, 0.85, [[-0.62, 2.05, true], [1.85, 1.15]]], // suite 2: column in the back-left corner, so one sofa chair sits just behind the carpet
+  [0, 0.85, [[-1.9, 1.15], [1.9, 1.2]]],
+  [0, 0.85, [[-1.25, 1.1], [1.45, 1.05]]],
+  [0.05, 0.8, [[-1.2, 1.05], [1.25, 1.1]]],
+  [0, 0.85, [[-1.9, 1.2], [1.9, 1.15]]],
+  [-0.15, 0.85, [[-1.9, 1.15], [1.05, 0.8]]]
+];
+// the balcony floor, walls and columns behind the suites' back wall don't exist on Piso 2 (that area is ground floor only):
+// cut them away behind the wall line, keeping the wall itself
+function clipBehindSuites(model) {
+  const tip = new THREE.Vector2(-27.2, -0.16), planes = [];
+  for (const end of [new THREE.Vector2(-18.2, 14.72), new THREE.Vector2(-18.33, -14.76)]) {
+    const d = tip.clone().sub(end).normalize(); let nx = -d.y, nz = d.x;
+    if (nx * -end.x + nz * -end.y < 0) { nx = -nx; nz = -nz; } // normal points toward the cage
+    planes.push(new THREE.Plane(new THREE.Vector3(nx, 0, nz), -(nx * end.x + nz * end.y) + 0.45));
+  }
+  const done = new Map();
+  model.traverse(o => {
+    if (!o.isMesh || !/^(balcony_floor|balcony_slab|walls_balcony|columns_balcony)/.test(o.name)) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const cl = mats.map(m => { if (!done.has(m)) { const c = m.clone(); c.clippingPlanes = planes; c.clipShadows = true; done.set(m, c); } return done.get(m); });
+    o.material = Array.isArray(o.material) ? cl : cl[0];
+  });
+}
+let backWallMat = new THREE.MeshStandardMaterial({color: 0x9c9c98, roughness: 0.95});
+function buildSuites(d, model) {
+  let capMat = new THREE.MeshStandardMaterial({color: 0xd9d8d2, roughness: 0.9});
+  if (model) model.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    if (/^walls_(balcony|ground)/.test(o.name) && !/cut/.test(o.name)) backWallMat = o.material; // the venue's own block wall
+    if (/^walls_balcony_cut/.test(o.name)) capMat = o.material;                                  // and its light top edge
+  });
+  if (model) { // corners of the balcony columns, to keep furniture out of them
+    model.traverse(o => {
+      if (!o.isMesh || !/^columns_balcony/.test(o.name)) return;
+      const P = o.geometry.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); if (v.y > 5.5 && v.y < 9.5) colPts.push({x: v.x, z: v.z}); }
+    });
+  }
+  // balcony tables 1-22: round high-tops, a stool at each of the 4 seats
+  const bt = new THREE.Group(); bt.position.y = 6.0;
+  for (const t of d.tables || []) {
+    const seats = d.seats.filter(s => s.zone === 'balcony' && s.table === t.n);
+    seats.forEach(s => { s.eye[1] = 7.55; }); // eye height on a stool
+    highTopAt(bt, t.c[0], t.c[2], 0.4, seats.map(s => [s.eye[0], s.eye[2]]));
+  }
+  furnGroup.add(bt);
+  let si = 0;
+  for (const q of SUITE_FLOORS) {
+    const P = q.map(([x, z]) => new THREE.Vector2(x, z));
+    const c = P.reduce((a, p) => a.add(p), new THREE.Vector2()).multiplyScalar(0.25);
+    // the two long edges (4.9 m): the one nearer the cage is the front (glass)
+    const e = [0, 1, 2, 3].map(i => ({a: P[i], b: P[(i + 1) % 4]})).map(s => ({...s, len: s.a.distanceTo(s.b), mid: s.a.clone().add(s.b).multiplyScalar(0.5)}));
+    const longs = e.filter(s => s.len > 4).sort((s, t) => s.mid.length() - t.mid.length());
+    const front = longs[0].mid, fwd = front.clone().sub(c).normalize();
+    const g = new THREE.Group();
+    g.position.set(c.x, 6.01, c.y);
+    const shift = SUITE_SHIFT[si]; // slide a suite's furniture along the glass toward a neighbour
+    if (shift) {
+      const nb = SUITE_FLOORS[shift[0]].reduce((a, [x, z]) => a.add(new THREE.Vector2(x, z)), new THREE.Vector2()).multiplyScalar(0.25);
+      const ax = longs[0].b.clone().sub(longs[0].a).normalize(); if (ax.dot(nb.clone().sub(c)) < 0) ax.negate();
+      g.position.x += ax.x * shift[1]; g.position.z += ax.y * shift[1];
+      suiteShift[si + 1] = new THREE.Vector3(ax.x * shift[1], 0, ax.y * shift[1]);
+    }
+    g.rotation.y = Math.atan2(-fwd.x, -fwd.y); // local -z points to the glass
+    seatPiece(g, 2.1, 3, couchMat, -1.97, -0.45, -Math.PI / 2); // sofa on the left side, facing in (3)
+    seatPiece(g, 2.1, 3, couchMat, 1.97, -0.45, Math.PI / 2);   // sofa on the right side, facing in (3)
+    bench(g, 1.4, 0, -0.65);                                      // long bench in the middle: feet up or 2 seats
+    const fit = SUITE_FIT[si++] || [0, 0.85, [[-1.9, 1.15], [1.9, 1.15]]];
+    highTable(g, 0.4, fit[0], fit[1], 4);                               // round high-top at the back with 4 stools
+    // two sofa chairs at the back of the suite, each turned to face the cage
+    const th = g.rotation.y, cs = Math.cos(th), sn = Math.sin(th);
+    for (const [lx, lz0, fixed] of fit[2]) { // two sofa chairs at the back, each turned to face the ring
+      // set back past the carpet edge so the suite doesn't feel squeezed, but never into a balcony column
+      let lz = lz0;
+      for (const back of fixed ? [] : [0.35, 0.25, 0.15]) {
+        const tz = lz0 + back, px = g.position.x + lx * cs + tz * sn, pz = g.position.z - lx * sn + tz * cs;
+        if (clearOfColumns(px, pz, 0.55)) { lz = tz; break; }
+      }
+      const wx = c.x + lx * cs + lz * sn, wz = c.y - lx * sn + lz * cs;
+      seatPiece(g, 0.82, 1, chairMat, lx, lz, Math.atan2(wx, wz) - th);
+    }
+    furnGroup.add(g);
+  }
+  // the low balcony wall behind suites 2-7 (a chevron from section G round to section A) raised to full height,
+  // so the space behind it (ground floor only) doesn't read as open balcony. It encloses the low wall: one wall, not two
+  // a flat roof over the ground-floor west lobby behind that wall (hidden with the balcony, so the lobby can still be seen)
+  {
+    const pts = [[-18.2, 14.72], [-27.2, -0.16], [-18.33, -14.76], [-16.85, -17.25], [-25.1, -17.25], [-35.6, -0.05], [-25.1, 17.2], [-16.7, 17.2]];
+    const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const geo = new THREE.ExtrudeGeometry(sh, {depth: 0.15, bevelEnabled: false}); geo.rotateX(-Math.PI / 2);
+    const roof = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: 0x3a3a3c, roughness: 0.9}));
+    roof.position.y = 5.3; roof.castShadow = roof.receiveShadow = true;
+    furnGroup.add(roof);
+  }
+  const chev = [[-18.2, 14.72], [-27.2, -0.16], [-18.33, -14.76]];
+  for (let i = 0; i < 2; i++) {
+    const [ax, az] = chev[i], [bx, bz] = chev[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+    const w = new THREE.Mesh(new THREE.BoxGeometry(len + 0.5, 3.62, 0.7), backWallMat); // thick enough to swallow the old low wall, so it reads as one wall
+    w.position.set((ax + bx) / 2, 5.99 + 1.81, (az + bz) / 2);
+    w.rotation.y = -Math.atan2(dz, dx); w.castShadow = w.receiveShadow = true;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(len + 0.5, 0.02, 0.72), capMat);
+    cap.position.set(w.position.x, 6.0 + 3.6 + 0.01, w.position.z); cap.rotation.y = w.rotation.y;
+    furnGroup.add(w, cap);
+  }
+  groups.bal.push(furnGroup);
+  furnGroup.visible = !!groups.bal[0]?.visible;
+}
+$('tNr').onclick = () => { nrOn = !nrOn; $('tNr').setAttribute('aria-pressed', nrOn); syncNR(); };
+
+function onModel(g) {
+  g.scene.traverse(o => {
+    if (!o.isMesh) return;
+    if (/^suite_partitions/.test(o.name)) { o.visible = false; return; } // open suites: no walls between them
+    if (/^cage_fence/.test(o.name)) { o.visible = false; return; } // replaced by black chain-link panels
+    if (/^balcony_(tables|chairs)/.test(o.name)) { o.visible = false; return; } // replaced by round high-tops with stools
+    const m = o.material;
+    m.side = THREE.DoubleSide;
+    if (m.transparent) { m.depthWrite = false; o.castShadow = false; }
+    else o.castShadow = !/led|canvas|floor|lane/.test(o.name);
+    o.receiveShadow = !/led/.test(o.name);
+    const tx = TEX[m.name];
+    if (tx && !m.userData.tex) {
+      m.userData.tex = true;
+      m[tx[1]] = tex(tx[0]);
+      if (tx[1] === 'map') {
+        m.color.set(0xffffff);
+        // the canvas sits on the platform top: pull it forward so the two surfaces don't flicker against each other
+        m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
+        o.receiveShadow = false;
+      }
+      else { m.color.set(0x000000); m.emissive.set(0xffffff); m.emissiveIntensity = 1.6; }
+      m.needsUpdate = true;
+    }
+    o.userData.pick = /floor|lane/.test(o.name);
+    if (BALCONY.test(o.name)) groups.bal.push(o);
+    if (SCREEN.test(o.name)) groups.scr.push(o);
+    if (o.name === 'balcony_slab' || o.name === 'balcony_floor') balSlab.push(o);
+  });
+  scene.add(g.scene);
+  buildSponsors(g.scene);
+  // the sponsor wall replaces the venue's round barricade (and its LED strip) around the cage
+  g.scene.traverse(o => { if (o.isMesh && /^barricade/.test(o.name)) o.visible = false; });
+  // LED ribbon and centre-hung screen: rotate sponsor ads with their own graphics
+  const seenScr = new Set();
+  g.scene.traverse(o => {
+    const mn = o.isMesh && o.material && o.material.name;
+    if ((mn === 'led_ribbon' || mn === 'led_centerhung') && !seenScr.has(o.material)) { seenScr.add(o.material); addScreen(o.material, 'tex/' + TEX[mn][0]); }
+  });
+  fetch('seats.json').then(r => r.json()).then(async d => {
+    DATA = d;
+    for (const s of d.seats) {
+      byId[s.id] = s;
+      const [a, b, c] = keysOf(s);
+      ((tree[a] ||= {})[b] ||= {})[c] = s.id;
+    }
+    opt($('s1'), Object.keys(tree)); fill(1);
+    await document.fonts.load('200px Anton').catch(() => {});
+    try { ZONES = await (await fetch('zones.json')).json(); buildZones(); } catch (e) { $('zl').textContent = 'Activation spaces did not load.'; }
+    try { buildNaming(g.scene, d); } catch (e) { $('nrl').textContent = 'Naming rights did not load.'; }
+    try { buildSuites(d, g.scene); } catch (e) {}
+    try { clipBehindSuites(g.scene); } catch (e) {}
+    try { buildBars(g.scene); } catch (e) {}
+    for (const l of d.labels) {
+      const sp = labelSprite(l.t, l.small); sp.position.set(...l.p); sp.userData.small = !!l.small;
+      const sm = /^S(\d)$/.exec(l.t); if (sm && suiteShift[sm[1]]) sp.position.add(suiteShift[sm[1]]);
+      scene.add(sp); labels.push(sp);
+    }
+    const judges = d.seats.find(s => s.zone === 'cageside' && s.label === 'Judges' && s.seat === 2);
+    const quick = [['Ringside, D', 'D-F1-8'], ['Back row, D', 'D-F11-9'], ['Ringside, B', 'B-F1-1'], ['Balcony table 6', 'T6-1'],
+                   ['Suite 4', 'S4'], ['Judges table', judges && judges.id], ['Walkout', 'WALKOUT'], ['Corner, F', 'F-F8-17']];
+    $('quick').innerHTML = `<button data-tour="1" style="grid-column:1/-1">Cage sponsor tour</button>` + quick.filter(q => byId[q[1]]).map(q => `<button data-id="${q[1]}">${q[0]}</button>`).join('')
+      + BARS.map(b => `<button data-bar="${b.id}">${b.name.replace(/ \(.*\)/, '')}</button>`).join('');
+    $('quick').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.tour) cageTour(); else if (b.dataset.bar) flyBar(BARS.find(x => x.id === b.dataset.bar)); else sitAt(byId[b.dataset.id]); };
+    $('load').style.display = 'none';
+    const h = location.hash.slice(1);
+    if (byId[h]) sitAt(byId[h]);
+    else if (h.startsWith('act-')) flyZone(zById[h.slice(4)]);
+    else if (h.startsWith('nr-')) flyNR(nrById[h.slice(3)]);
+  });
+}
+(async () => {
+  try {
+    const r = await fetch('model.json');
+    const rd = r.body.getReader(); const parts = []; let got = 0;
+    for (;;) {
+      const {done, value} = await rd.read(); if (done) break;
+      parts.push(value); got += value.length;
+      $('lp').textContent = `${(got / 1048576).toFixed(1)} MB`;
+    }
+    const txt = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+    const b64 = JSON.parse(txt).glb;
+    const raw = atob(b64), bin = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
+    loader.parse(bin.buffer, '', onModel, () => { $('lp').textContent = 'The model did not load. Reload the page to try again.'; });
+  } catch (e) { $('lp').textContent = 'The model did not load. Reload the page to try again.'; }
+})();
+
+addEventListener('hashchange', () => { if (skipHash) { skipHash = false; return; } const h = location.hash.slice(1); if (byId[h]) sitAt(byId[h]); else if (h.startsWith('act-')) flyZone(zById[h.slice(4)]); else if (h.startsWith('nr-')) flyNR(nrById[h.slice(3)]); else if (!h && mode === 'seat') goHome(); });
+
+renderer.setAnimationLoop(now => {
+  updateLights(now);
+  if (anim) anim(now);
+  else if (mode === 'seat') {
+    camera.quaternion.copy(quatFrom(look.yaw, look.pitch));
+    if (Math.abs(camera.fov - look.fov) > 0.01) { camera.fov += (look.fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
+  } else if (mode !== 'tour') controls.update();
+  if (mode === 'home' && !anim) hover();
+  pin.visible = mode === 'home' && !anim && !!pin.userData.set;
+  renderer.render(scene, camera);
+});
+}
+</script>
+</body>
+</html>
