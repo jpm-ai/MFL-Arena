@@ -514,7 +514,7 @@ function drawBrand(g, cx, cy, mw, mh) {
 }
 const unBrand = s => s.replace('YOUR BRAND HERE \u00b7 ', '').replace('SPONSOR AD \u00b7 ', '');
 let LANG = 'en';
-try { LANG = localStorage.getItem('mfl-lang') || (/^es/i.test(navigator.language) ? 'es' : 'en'); } catch (e) {}
+try { const q = new URLSearchParams(location.search).get('lang'); LANG = q === 'es' || q === 'en' ? q : localStorage.getItem('mfl-lang') || (/^es/i.test(navigator.language) ? 'es' : 'en'); } catch (e) {}
 const trText = s => LANG === 'es' ? toES(s) : s;
 const txtRec = new WeakMap();
 function trNode(n) {
