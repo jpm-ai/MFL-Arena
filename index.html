@@ -25,7 +25,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--green);outline
 #top{position:fixed;left:16px;top:14px;pointer-events:none;text-shadow:0 2px 12px #000}
 #top h1{font-size:clamp(26px,4vw,40px)}
 #top h1{display:flex;align-items:center;gap:12px}#top h1 img{height:clamp(30px,4.4vw,46px);width:auto;display:block}#top h1 span{color:var(--red)}
-#top p{margin:4px 0 0;color:var(--mute);font-size:14px}
+#top p{margin:4px 0 0;color:var(--mute);font-size:14px;max-width:calc(100vw - 360px)}
 #top .pw{margin-top:4px;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}#top h1 .ar{color:var(--ink);font-family:'Roboto Condensed',Impact,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.01em}
 #top .pw{display:flex;align-items:center;gap:10px}#top .pw img{height:22px;width:auto;display:block}
 #top .hrow{display:flex;align-items:center;gap:14px}
@@ -39,7 +39,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--green);outline
   <div class="hrow"><h1><img src="tex/mfl-lettermark-white.png" alt="MFL" width="120" height="43"> <span class="ar">Arena</span></h1>
   <div id="lang" role="group" aria-label="Language / Idioma"><button data-l="en" aria-pressed="true" lang="en">EN</button><button data-l="es" aria-pressed="false" lang="es-MX">ES</button></div></div>
   <div class="pw">Powered by <img src="tex/quarry-studios.png" alt="Quarry Studios" width="900" height="156"></div>
-  <p>Event layout, REV03 plans to scale · 853 floor seats · 88 balcony seats · 7 suites</p>
+  <p>Event layout, REV03 plans to scale · 853 floor seats · 88 balcony seats · 7 suites · 1,093 total fan capacity</p>
 </header>
 
 <style>
@@ -382,7 +382,7 @@ const ES_EXACT = {
   'Click any seat in the model to sit there. Drag to spin, scroll or pinch to zoom.': 'Haz clic en cualquier asiento del modelo para sentarte ahí. Arrastra para girar; usa la rueda o pellizca para hacer zoom.',
   'Drag to look around · scroll or pinch to zoom': 'Arrastra para mirar alrededor · usa la rueda o pellizca para hacer zoom',
   'Drag to look around the bar, scroll or pinch to zoom.': 'Arrastra para recorrer la barra; usa la rueda o pellizca para hacer zoom.',
-  'Event layout, REV03 plans to scale · 853 floor seats · 88 balcony seats · 7 suites': 'Layout del evento, planos REV03 a escala · 853 asientos en piso · 88 asientos en balcón · 7 suites',
+  'Event layout, REV03 plans to scale · 853 floor seats · 88 balcony seats · 7 suites · 1,093 total fan capacity': 'Layout del evento, planos REV03 a escala · 853 asientos en piso · 88 asientos en balcón · 7 suites · 1,093 aforo total de aficionados',
   'Every sponsor spot in the cage, one after another. Press Back to dollhouse to stop.': 'Todos los espacios de patrocinio de la jaula, uno tras otro. Pulsa Volver a la maqueta para detener.',
   'Two white sofas (6), two sofa chairs (2), a long bench (2) and a round high-top with 4 high chairs: 14 guests': 'Dos sofás blancos (6), dos sillones (2), una banca larga (2) y una mesa alta redonda con 4 sillas altas: 14 invitados',
   'Reserved for production. Both balcony entrances open into this area.': 'Reservado para producción. Las dos entradas del balcón dan a esta área.',
