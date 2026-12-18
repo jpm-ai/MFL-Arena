@@ -189,8 +189,9 @@ controls.minDistance = 10;
 controls.maxDistance = 170;
 controls.autoRotateSpeed = 0.9;
 
-const hemi = new THREE.HemisphereLight(0xe6ebf2, 0x2a2927, 1.6); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff2e4, 2.3);
+const HEMI = 1.15, SUN = 1.7;
+const hemi = new THREE.HemisphereLight(0xe9e4dc, 0x2a2724, HEMI); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe9d2, SUN);
 sun.position.set(34, 72, 26);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
@@ -246,8 +247,8 @@ function aimBeam(f, target) {
 function updateLights(now) {
   rigGroup.visible = lightsOn; rigSpots.forEach(s => s.visible = lightsOn);
   const on = lightsOn && show;
-  hemi.intensity += ((on ? 0.25 : 1.6) - hemi.intensity) * 0.08;
-  sun.intensity += ((on ? 0.25 : 2.3) - sun.intensity) * 0.08;
+  hemi.intensity += ((on ? 0.25 : HEMI) - hemi.intensity) * 0.08;
+  sun.intensity += ((on ? 0.25 : SUN) - sun.intensity) * 0.08;
   if (!lightsOn) return;
   if (!show) {
     for (const f of fixtures) { aimBeam(f, f.aim); f.mat.uniforms.c.value.copy(WARM); f.mat.uniforms.o.value = 0.07; f.bulb.material.color.copy(WARM); }
@@ -864,22 +865,36 @@ const tex = f => { const t = texL.load('tex/' + f); t.flipY = false; t.colorSpac
 const TEX = {canvas: ['canvas.png', 'map'], led_ribbon: ['ribbon.png', 'emissiveMap'], led_centerhung: ['hung.png', 'emissiveMap']};
 // ---------- sponsor boards: walkout walkway rails + wall around the judges table
 const sponsorGroup = new THREE.Group(); scene.add(sponsorGroup);
+// barricade covers as at MFL 4: black fabric with the white MFL logo, every other panel a sponsor panel
 function sponsorTex(blank) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 384;
+  const c = document.createElement('canvas'); c.width = blank ? 1024 : 2048; c.height = 384;
   const g = c.getContext('2d');
   const draw = () => {
-    g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, 1024, 384);
+    g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, c.width, 384);
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (BRAND && !blank) { g.fillStyle = '#ff2a1f'; g.fillRect(0, 374, 1024, 10); drawBrand(g, 512, 187, 1000, 360); return; }
-    g.fillStyle = '#ff2a1f'; g.fillRect(0, 0, 1024, 22); g.fillRect(0, 362, 1024, 22);
+    drawLogo(g, LOGO.markword, 512, 192, 820, '#f2f2ef');
     if (blank) return;
-    g.fillStyle = '#ffffff'; fitFont(g, L3('SPONSOR'), 940, 190, 'Anton, Impact, sans-serif'); g.fillText(L3('SPONSOR'), 512, 180);
-    g.fillStyle = '#a7a7a2'; g.font = '600 40px Inter, sans-serif'; g.fillText(L3('YOUR BRAND HERE'), 512, 310);
+    g.fillStyle = '#ffffff'; fitFont(g, L3('SPONSOR'), 900, 180, 'Anton, Impact, sans-serif'); g.fillText(L3('SPONSOR'), 1536, 176);
+    g.fillStyle = '#a7a7a2'; g.font = '600 40px Inter, sans-serif'; g.fillText(L3('YOUR BRAND HERE'), 1536, 302);
   };
   draw();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
+  logoReady.then(() => { draw(); t.needsUpdate = true; });
   LANG_HOOKS.push(() => { draw(); t.needsUpdate = true; });
   return t;
+}
+const LOGO = {};
+for (const [k, f] of [['aguila', 'mfl-aguila-wordmark-white.png'], ['stack', 'mfl-wordmark-stacked-white.png'], ['mark', 'mfl-lettermark-white.png'], ['markword', 'mfl-lettermark-wordmark-white.png']]) {
+  const im = new Image(); im.src = 'tex/' + f; LOGO[k] = im;
+}
+const logoReady = Promise.all(Object.values(LOGO).map(im => im.decode ? im.decode().catch(() => {}) : Promise.resolve()));
+// draw a white logo in any colour, centred at (x, y), w wide, rotated by r
+function drawLogo(g, im, x, y, w, colour, r = 0) {
+  if (!im || !im.naturalWidth) return;
+  const h = w * im.naturalHeight / im.naturalWidth;
+  const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h);
+  const t = c.getContext('2d'); t.drawImage(im, 0, 0, w, h); t.globalCompositeOperation = 'source-in'; t.fillStyle = colour; t.fillRect(0, 0, w, h);
+  g.save(); g.translate(x, y); g.rotate(r); g.drawImage(c, -w / 2, -h / 2); g.restore();
 }
 function floorY(model, x, z, fallback) {
   const meshes = []; model.traverse(o => { if (o.isMesh && /floor|lane/.test(o.name) && !BALCONY.test(o.name)) meshes.push(o); });
@@ -888,17 +903,91 @@ function floorY(model, x, z, fallback) {
   return h ? h.point.y : fallback;
 }
 const BOARD_H = 0.9, BOARD_UNIT = 2.4;
+let roundCanvas = null;
 function board(len, x, z, angle, y, h = BOARD_H) {
   const blank = len < BOARD_UNIT * 0.75; // too short for a logo without squashing it: plain black with the red trim
-  const t = sponsorTex(blank); t.repeat.set(Math.max(1, Math.round(len / BOARD_UNIT)), 1);
-  const face = new THREE.MeshStandardMaterial({map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35});
+  const t = sponsorTex(blank); t.repeat.set(blank ? 1 : Math.max(1, Math.round(len / (2 * BOARD_UNIT))), 1);
+  const face = new THREE.MeshStandardMaterial({map: t, roughness: 0.85, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.22});
   const edge = new THREE.MeshStandardMaterial({color: 0x111112, roughness: 0.8});
   const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.08), [edge, edge, edge, edge, face, face]);
   m.position.set(x, y + h / 2, z); m.rotation.y = angle; m.castShadow = true; m.receiveShadow = true;
   sponsorGroup.add(m);
 }
+// center-hung rig as at MFL 4: the solid band on top becomes an open circular truss, and a ring of small
+// hanging lights runs under the drum (the 'chandelier' in the photos)
+// roof as at MFL 4: a dark steel space frame over the hall, seen from inside; it fades out as the camera rises
+// above it, so the dollhouse view stays open
+const roof = new THREE.Group(); scene.add(roof);
+const roofMat = new THREE.MeshStandardMaterial({color: 0x8a8c90, emissive: 0x1c1d20, metalness: 0.25, roughness: 0.6, transparent: true, opacity: 1});
+function buildRoof() {
+  const X0 = -21.5, X1 = 23, Z0 = -16, Z1 = 16, YB = 18.2, YT = 19.5, M = 2.4;
+  const nx = Math.round((X1 - X0) / M), nz = Math.round((Z1 - Z0) / M), mx = (X1 - X0) / nx, mz = (Z1 - Z0) / nz;
+  const geo = new THREE.CylinderGeometry(0.03, 0.03, 1, 5), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  const segs = [];
+  for (let i = 0; i <= nx; i++) segs.push([[X0 + i * mx, YB, Z0], [X0 + i * mx, YB, Z1]]);
+  for (let k = 0; k <= nz; k++) segs.push([[X0, YB, Z0 + k * mz], [X1, YB, Z0 + k * mz]]);
+  for (let i = 0; i < nx; i++) segs.push([[X0 + (i + 0.5) * mx, YT, Z0 + mz / 2], [X0 + (i + 0.5) * mx, YT, Z1 - mz / 2]]);
+  for (let k = 0; k < nz; k++) segs.push([[X0 + mx / 2, YT, Z0 + (k + 0.5) * mz], [X1 - mx / 2, YT, Z0 + (k + 0.5) * mz]]);
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+    const tx = X0 + (i + 0.5) * mx, tz = Z0 + (k + 0.5) * mz;
+    for (const [dx, dz] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) segs.push([[tx + dx * mx, YB, tz + dz * mz], [tx, YT, tz]]);
+  }
+  const inst = new THREE.InstancedMesh(geo, roofMat, segs.length);
+  segs.forEach(([a, b], n) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
+    q.setFromUnitVectors(up, d.normalize()); m4.compose(A.add(B).multiplyScalar(0.5), q, new THREE.Vector3(1, L, 1)); inst.setMatrixAt(n, m4);
+  });
+  roof.add(inst);
+  // heavy main girders every third module, as in the photos
+  for (let i = 0; i <= nx; i += 3) {
+    const g = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.3, Z1 - Z0), roofMat); g.position.set(X0 + i * mx, (YB + YT) / 2, 0); roof.add(g);
+  }
+}
+buildRoof();
+function buildDrumRig(model) {
+  const R = 4.5, Y0 = 14.0, Y1 = 16.0, grp = new THREE.Group(); scene.add(grp); groups.scr.push(grp);
+  model.traverse(o => { if (o.isMesh && /^centerhung_truss/.test(o.name)) o.visible = false; });
+  const steel = new THREE.MeshStandardMaterial({color: 0x3a3b3e, metalness: 0.7, roughness: 0.4});
+  for (const [y, r] of [[Y1 + 0.08, R], [Y1 + 0.5, R], [Y1 + 0.08, R - 0.4], [Y1 + 0.5, R - 0.4]]) {
+    const tor = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 6, 96), steel); tor.rotation.x = Math.PI / 2; tor.position.y = y; grp.add(tor);
+  }
+  const N = 72, strut = new THREE.CylinderGeometry(0.018, 0.018, 1, 5), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  const inst = new THREE.InstancedMesh(strut, steel, N * 3); let n = 0;
+  const put = (a, b) => { const d = b.clone().sub(a), L = d.length(); q.setFromUnitVectors(up, d.normalize()); m4.compose(a.clone().add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, L, 1)); inst.setMatrixAt(n++, m4); };
+  for (let k = 0; k < N; k++) {
+    const a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2, rr = k % 2 ? R : R - 0.4;
+    put(new THREE.Vector3(Math.cos(a0) * rr, Y1 + 0.08, Math.sin(a0) * rr), new THREE.Vector3(Math.cos(a1) * rr, Y1 + 0.5, Math.sin(a1) * rr));
+    put(new THREE.Vector3(Math.cos(a0) * R, Y1 + 0.08, Math.sin(a0) * R), new THREE.Vector3(Math.cos(a0) * (R - 0.4), Y1 + 0.08, Math.sin(a0) * (R - 0.4)));
+    put(new THREE.Vector3(Math.cos(a0) * R, Y1 + 0.5, Math.sin(a0) * R), new THREE.Vector3(Math.cos(a0) * (R - 0.4), Y1 + 0.5, Math.sin(a0) * (R - 0.4)));
+  }
+  inst.count = n; grp.add(inst);
+  // hanging lights: rows of small warm bulbs in a band under the drum, slightly inside its edge
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({color: 0xfff1d6}), 180 * 6);
+  let b = 0;
+  for (let row = 0; row < 6; row++) for (let k = 0; k < 180; k++) {
+    const a = (k + (row % 2) * 0.5) / 180 * Math.PI * 2, r = R - 0.12;
+    m4.makeTranslation(Math.cos(a) * r, Y0 - 0.12 - row * 0.22, Math.sin(a) * r); bulbs.setMatrixAt(b++, m4);
+  }
+  grp.add(bulbs);
+  // a thin dark ring the bulbs hang from
+  const hanger = new THREE.Mesh(new THREE.TorusGeometry(R - 0.12, 0.03, 6, 96), steel); hanger.rotation.x = Math.PI / 2; hanger.position.y = Y0 - 0.05; grp.add(hanger);
+}
 function buildSponsors(model) {
   model.updateMatrixWorld(true);
+  // MFL's cage is round (MFL 4 photos): swap the plan's octagon platform and canvas for round ones, same size and place
+  {
+    model.traverse(o => { if (o.isMesh && /^(cage_platform|cage_canvas)/.test(o.name)) { o.visible = false; o.name = 'plan_' + o.name; } });
+    const base = floorY(model, 4.9, 0, 0), top = 0.9;
+    const apron = new THREE.MeshStandardMaterial({color: 0x232426, roughness: 0.75});
+    const skirt = new THREE.MeshStandardMaterial({color: 0x0b0b0c, roughness: 0.6});
+    const plat = new THREE.Mesh(new THREE.CylinderGeometry(4.43, 4.43, top - base, 128), [skirt, apron, skirt]);
+    plat.position.y = (top + base) / 2; plat.castShadow = plat.receiveShadow = true; scene.add(plat);
+    const c = document.createElement('canvas'); c.width = c.height = 2048;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    roundCanvas = {c, t, R: 3.78};
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(3.78, 160), new THREE.MeshStandardMaterial({map: t, color: 0xc8c8c4, roughness: 0.82}));
+    disc.rotation.x = -Math.PI / 2; disc.position.y = top + 0.004; disc.receiveShadow = true; scene.add(disc);
+  }
   // outer cage-side wall: an octagon around the cage, the judges and the cage tables,
   // sitting on the venue's own barrier if the model has one, open where the walkway comes in
   const solids = []; model.traverse(o => { if (o.isMesh && !/floor|lane|led|canvas|cage|octagon|fence|seat|chair|table/.test(o.name) && !BALCONY.test(o.name)) solids.push(o); });
@@ -939,16 +1028,17 @@ function buildSponsors(model) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 1024;
     const g = c.getContext('2d');
     const draw = () => {
-      g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, 256, 1024);
-      g.fillStyle = '#ff2a1f'; g.fillRect(0, 0, 256, 26); g.fillRect(0, 998, 256, 26);
-      g.save(); g.translate(128, 512); g.rotate(-Math.PI / 2);
+      g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, 256, 1024);
+      g.save(); g.translate(128, 430); g.rotate(-Math.PI / 2);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
-      if (BRAND) drawBrand(g, 0, 0, 860, 200); else { fitFont(g, L3('SPONSOR'), 820, 170, 'Anton, Impact, sans-serif'); g.fillText(L3('SPONSOR'), 0, 6); }
+      fitFont(g, L3('SPONSOR'), 700, 160, 'Anton, Impact, sans-serif'); g.fillText(L3('SPONSOR'), 0, 6);
       g.restore();
+      drawLogo(g, LOGO.mark, 128, 905, 190, '#ffffff', -Math.PI / 2);
     };
     draw();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     document.fonts.load('170px Anton').then(() => { draw(); t.needsUpdate = true; }).catch(() => {});
+    logoReady.then(() => { draw(); t.needsUpdate = true; });
     LANG_HOOKS.push(() => { draw(); t.needsUpdate = true; });
     return t;
   })();
@@ -1003,58 +1093,33 @@ function buildSponsors(model) {
     const red = pick(Math.PI * 0.625), blue = red ? live.reduce((f, b) => !f || b.position.distanceTo(red.position) > f.position.distanceTo(red.position) ? b : f, null) : null;
     for (const [b, col] of [[red, 0xd61f1f], [blue, 0x1f4fd6]]) if (b) cornerPosts.push({pos: b.position.clone(), col}); // posts stay black: the colour goes on one rail section
   }
-  // canvas: six sponsor logos placed on the canvas artwork itself (two large above and below the MFL logo, four smaller beside them)
-  const matTex = sponsorTex();
-  const matMat = new THREE.MeshStandardMaterial({map: matTex, emissive: 0xffffff, emissiveMap: matTex, emissiveIntensity: 0.25, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8});
-  let canvasMesh = null; model.traverse(o => { if (!canvasMesh && o.isMesh && /^cage_canvas/.test(o.name)) canvasMesh = o; });
-  let uvW = null;
-  if (canvasMesh && canvasMesh.geometry.attributes.uv) {
-    // map canvas-image coordinates to the floor: fit world x, z = a*u + b*v + c from three canvas corners
-    const P = canvasMesh.geometry.attributes.position, U = canvasMesh.geometry.attributes.uv, mw = canvasMesh.matrixWorld, pts = [];
-    for (let i = 0; i < P.count; i++) pts.push({p: new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(mw), u: U.getX(i), v: U.getY(i)});
-    let best = null, bestA = 0;
-    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) for (let k = j + 1; k < pts.length; k++) {
-      const a = pts[i], b = pts[j], c = pts[k], ar = Math.abs((b.u - a.u) * (c.v - a.v) - (c.u - a.u) * (b.v - a.v));
-      if (ar > bestA) { bestA = ar; best = [a, b, c]; }
+  // canvas as at MFL 4: white, the MFL eagle and wordmark in the middle, MFL marks around the edge in slate blue;
+  // four sponsor spots on the diagonals, each reading outward for someone standing in the middle
+  {
+    const {c, t, R} = roundCanvas, g = c.getContext('2d'), D = c.width, C = D / 2, INK = '#1b2c3b';
+    const ring = C * 0.74, spots = [];
+    for (let k = 0; k < 4; k++) { const a = -Math.PI * 3 / 4 + k * Math.PI / 2; spots.push({x: C + Math.cos(a) * ring, y: C + Math.sin(a) * ring, a}); }
+    const draw = () => {
+      g.fillStyle = '#f3f3f0'; g.fillRect(0, 0, D, D);
+      drawLogo(g, LOGO.aguila, C, C, 1120, INK);
+      for (const [a, im, w] of [[-Math.PI / 2, LOGO.mark, 560], [Math.PI / 2, LOGO.mark, 560], [0, LOGO.stack, 330], [Math.PI, LOGO.stack, 330]])
+        drawLogo(g, im, C + Math.cos(a) * C * 0.76, C + Math.sin(a) * C * 0.76, w, INK, a + Math.PI / 2);
+      for (const sp of spots) {
+        g.save(); g.translate(sp.x, sp.y); g.rotate(sp.a + Math.PI / 2);
+        g.strokeStyle = INK; g.lineWidth = 6; g.setLineDash([22, 14]); g.strokeRect(-250, -90, 500, 180); g.setLineDash([]);
+        g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
+        fitFont(g, L3('SPONSOR'), 430, 112, 'Anton, Impact, sans-serif'); g.fillText(L3('SPONSOR'), 0, 4);
+        g.restore();
+      }
+      t.needsUpdate = true;
+    };
+    draw();
+    logoReady.then(draw); document.fonts.load('112px Anton').then(draw).catch(() => {});
+    LANG_HOOKS.push(draw);
+    for (const sp of spots) {
+      const at = new THREE.Vector3((sp.x - C) / C * R, 0.91, (sp.y - C) / C * R);
+      canvasStops.push({at: at.clone(), dir: new THREE.Vector3(at.x, 0, at.z).normalize()});
     }
-    if (best && bestA > 1e-4) {
-      const M = new THREE.Matrix3().set(best[0].u, best[0].v, 1, best[1].u, best[1].v, 1, best[2].u, best[2].v, 1).invert();
-      const kx = new THREE.Vector3(best[0].p.x, best[1].p.x, best[2].p.x).applyMatrix3(M), kz = new THREE.Vector3(best[0].p.z, best[1].p.z, best[2].p.z).applyMatrix3(M);
-      uvW = (u, v) => new THREE.Vector3(kx.x * u + kx.y * v + kx.z, 0.91, kz.x * u + kz.y * v + kz.z);
-    }
-  }
-  if (!uvW) uvW = (u, v) => new THREE.Vector3((u - 0.5) * 7.4, 0.91, (v - 0.5) * 7.4);
-  const o0 = uvW(0, 0), uAx = uvW(1, 0).sub(o0), uLen = uAx.length();
-  const imgUp = o0.clone().sub(uvW(0, 1)).normalize(); // the artwork's "up" on the floor
-  const xAx = uAx.clone().normalize(), upY = new THREE.Vector3(0, 1, 0);
-  if (new THREE.Vector3().crossVectors(upY, xAx).dot(imgUp) < 0) xAx.negate();
-  const yAx = new THREE.Vector3().crossVectors(upY, xAx);
-  const matQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAx, yAx, upY));
-  const D = 1932; // spots measured on the canvas artwork: centre x, centre y, width
-  // UFC-style layout, measured on the canvas artwork (centre 966, inner octagon line at 484 px, fence at 966 px):
-  // eight logos in the outer band near the fence (top and bottom upright, left and right running along the side,
-  // four on the angled sides reading toward the centre) and four small ones just outside the inner octagon line
-  const C = 966, s2 = Math.SQRT1_2;
-  const LOGOS = [
-    // every logo's letters point away from the centre, so each reads left to right for someone standing in the middle
-    [C, 241, 560, 0, -1], [C, 1691, 560, 0, 1],                  // top, bottom
-    [241, C, 560, -1, 0], [1691, C, 560, 1, 0],                  // left, right
-    [439, 439, 440, -s2, -s2], [1493, 439, 440, s2, -s2],        // angled sides
-    [439, 1493, 440, -s2, s2], [1493, 1493, 440, s2, s2],
-    [568, 568, 260, -s2, -s2], [1364, 568, 260, s2, -s2],        // small, just outside the inner octagon
-    [568, 1364, 260, -s2, s2], [1364, 1364, 260, s2, s2]
-  ];
-  const ctr = uvW(0.5, 0.5);
-  for (const [px, py, pw, ux, uy] of LOGOS) {
-    const at = uvW(px / D, py / D), w = pw / D * uLen;
-    const yW = uvW((px + ux * 50) / D, (py + uy * 50) / D).sub(at).setY(0).normalize(); // text up, on the floor
-    const xW = new THREE.Vector3().crossVectors(yW, upY);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2.67), matMat);
-    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xW, yW, upY));
-    m.position.copy(at); m.receiveShadow = true;
-    sponsorGroup.add(m);
-    const dir = new THREE.Vector3(at.x - ctr.x, 0, at.z - ctr.z); if (dir.lengthSq() < 1e-4) dir.set(1, 0, 0); dir.normalize();
-    canvasStops.push({at: at.clone(), dir});
   }
   // cage entrance stairs: four steps up to the platform where the walkway arrives (west side)
   {
@@ -1105,15 +1170,15 @@ function buildSponsors(model) {
     const g = c.getContext('2d');
     const draw = () => {
       g.fillStyle = bg; g.fillRect(0, 0, 2048, 192);
-      g.fillStyle = trim; g.fillRect(0, 0, 2048, 14); g.fillRect(0, 178, 2048, 14);
+      if (bg !== '#0c0c0d') { g.fillStyle = trim; g.fillRect(0, 0, 2048, 14); g.fillRect(0, 178, 2048, 14); }
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
-      if (BRAND) { drawBrand(g, 512, 96, 760, 150); drawBrand(g, 1536, 96, 760, 150); return; }
-      fitFont(g, L3('SPONSOR'), 700, 130, 'Anton, Impact, sans-serif');
-      g.fillText(L3('SPONSOR'), 512, 100); g.fillText(L3('SPONSOR'), 1536, 100);
+      g.font = '400 118px Anton, Impact, sans-serif'; g.fillText('MEXICO FIGHT LEAGUE', 700, 100);
+      drawLogo(g, LOGO.mark, 1520, 96, 300, '#ffffff'); drawLogo(g, LOGO.mark, 1880, 96, 300, '#ffffff');
     };
     draw();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     document.fonts.load('130px Anton').then(() => { draw(); t.needsUpdate = true; }).catch(() => {});
+    logoReady.then(() => { draw(); t.needsUpdate = true; });
     LANG_HOOKS.push(() => { draw(); t.needsUpdate = true; });
     return t;
   };
@@ -1139,15 +1204,23 @@ function buildSponsors(model) {
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     return t;
   })();
+  // round cage: each panel and rail section follows the circle through the posts
+  const RC = posts.reduce((s, p) => s + Math.hypot(p.x, p.z), 0) / Math.max(1, posts.length);
+  const thetaOf = p => Math.atan2(p.x, p.z); // CylinderGeometry measures its angle from +z toward +x
+  const arcBetween = (a, b, trim) => {
+    let t0 = thetaOf(a), d = thetaOf(b) - t0;
+    while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+    if (d < 0) { t0 += d; d = -d; }
+    return {start: t0 + trim / RC, len: d - 2 * trim / RC};
+  };
   for (let i = 0; i < posts.length; i++) {
-    const a = posts[i], b = posts[(i + 1) % posts.length];
-    const dx = b.x - a.x, dz = b.z - a.z, w = Math.hypot(dx, dz) - PW * 0.6, FY0 = 0.92, FY1 = PY1 - 0.2;
+    const a = posts[i], b = posts[(i + 1) % posts.length], FY0 = 0.92, FY1 = PY1 - 0.2;
+    const arc = arcBetween(a, b, PW * 0.3), w = arc.len * RC;
     if (w <= 0.2) continue;
     const t = linkTex.clone(); t.needsUpdate = true; t.repeat.set(w / 0.07, (FY1 - FY0) / 0.07);
     const mat = new THREE.MeshStandardMaterial({color: 0x050505, roughness: 0.5, metalness: 0.4, alphaMap: t, transparent: true, depthWrite: false, side: THREE.DoubleSide});
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, FY1 - FY0), mat);
-    p.position.set((a.x + b.x) / 2, (FY0 + FY1) / 2, (a.z + b.z) / 2);
-    p.rotation.y = -Math.atan2(dz, dx); p.renderOrder = 3;
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, FY1 - FY0, 40, 1, true, arc.start, arc.len), mat);
+    p.position.y = (FY0 + FY1) / 2; p.renderOrder = 3;
     scene.add(p);
   }
   // cage door at the top of the stairs: a steel-framed gate in the fence panel facing the walkway, with hinges and a latch
@@ -1158,10 +1231,10 @@ function buildSponsors(model) {
       if (!best || mx < best.mx) best = {a, b, mx};
     }
     if (best) {
-      const {a, b} = best, dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
-      let nx = -uz, nz = ux; if (nx * best.mx + nz * ((a.z + b.z) / 2) < 0) { nx = -nx; nz = -nz; } // outward, toward the stairs
+      const {a, b} = best, dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
+      const mid = new THREE.Vector3((a.x + b.x) / 2, 0, (a.z + b.z) / 2).normalize(), nx = mid.x, nz = mid.z; // outward, toward the stairs
       const DW = Math.min(1.25, L - PW - 0.1), Y0 = 0.94, Y1 = 2.68, T = 0.065;
-      const cx = (a.x + b.x) / 2 + nx * 0.035, cz = (a.z + b.z) / 2 + nz * 0.035, ang = -Math.atan2(dz, dx);
+      const cx = nx * (RC + 0.035), cz = nz * (RC + 0.035), ang = -Math.atan2(dz, dx);
       const steel = new THREE.MeshStandardMaterial({color: 0x2a2a2c, metalness: 0.75, roughness: 0.32});
       const door = new THREE.Group(); door.position.set(cx, 0, cz); door.rotation.y = ang; scene.add(door);
       const part = (w, h, d, x, y, z, m = steel) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); k.castShadow = true; door.add(k); };
@@ -1180,10 +1253,15 @@ function buildSponsors(model) {
     // one rail section each: red on the +z side, blue straight across on the -z side (the top of the MFL logo)
     const ma = Math.atan2((a.z + b.z) / 2, (a.x + b.x) / 2), near = t => Math.abs(Math.atan2(Math.sin(ma - t), Math.cos(ma - t))) < 0.3;
     const cm = near(Math.PI / 2) ? cornerRail[0xd61f1f] : near(-Math.PI / 2) ? cornerRail[0x1f4fd6] : null;
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.24, 0.16), cm ? [cm.body, cm.body, cm.body, cm.body, cm.face, cm.face] : [padBodyMat, padBodyMat, padBodyMat, padBodyMat, railFace, railFace]);
-    rail.position.set((a.x + b.x) / 2, PY1 - 0.14, (a.z + b.z) / 2);
-    rail.rotation.y = -Math.atan2(dz, dx); rail.castShadow = true;
-    scene.add(rail);
+    const arc = arcBetween(a, b, PW * 0.5), face = cm ? cm.face : railFace, body = cm ? cm.body : padBodyMat, H = 0.24, Y = PY1 - 0.14;
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(RC + 0.08, RC + 0.08, H, 32, 1, true, arc.start, arc.len), face);
+    const innerG = new THREE.CylinderGeometry(RC - 0.08, RC - 0.08, H, 32, 1, true, arc.start, arc.len), uv = innerG.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setX(k, 1 - uv.getX(k)); // read left to right from inside the cage
+    const inner = new THREE.Mesh(innerG, face.side === THREE.DoubleSide ? face : (face.side = THREE.DoubleSide, face));
+    const lid = new THREE.Mesh(new THREE.RingGeometry(RC - 0.08, RC + 0.08, 32, 1, arc.start - Math.PI / 2, arc.len), body);
+    lid.rotation.x = -Math.PI / 2; lid.position.y = Y + H / 2;
+    for (const m of [outer, inner]) { m.position.y = Y; m.castShadow = true; }
+    scene.add(outer, inner, lid);
   }
   // sponsor banners on the walls behind sections E, F (north) and B, C (south)
   const gw = []; model.traverse(o => { if (o.isMesh && /^walls_ground/.test(o.name)) gw.push(o); });
@@ -1876,6 +1954,11 @@ function onModel(g) {
     if (/^cage_fence/.test(o.name)) { o.visible = false; return; } // replaced by black chain-link panels
     if (/^balcony_(tables|chairs)/.test(o.name)) { o.visible = false; return; } // replaced by round high-tops with stools
     const m = o.material;
+    if (!m.userData.tuned) {
+      m.userData.tuned = true;
+      const LOOK = {block_wall: [0x3a3938, 0.9], wall_cut: [0x2a2a29, 0.9], floor_concrete: [0x77736c, 0.42], walkout_red: [0x8a8680, 0.4], slab_concrete: [0x4d4c4a, 0.85], balcony_concrete: [0x5f5c58, 0.5]}[m.name];
+      if (LOOK) { m.color.set(LOOK[0]); m.roughness = LOOK[1]; if (m.map && m.name !== 'canvas') m.map = null; m.needsUpdate = true; }
+    }
     m.side = THREE.DoubleSide;
     if (m.transparent) { m.depthWrite = false; o.castShadow = false; }
     else o.castShadow = !/led|canvas|floor|lane/.test(o.name);
@@ -1900,6 +1983,7 @@ function onModel(g) {
   });
   scene.add(g.scene);
   buildSponsors(g.scene);
+  buildDrumRig(g.scene);
   // the sponsor wall replaces the venue's round barricade (and its LED strip) around the cage
   g.scene.traverse(o => { if (o.isMesh && /^barricade/.test(o.name)) o.visible = false; });
   // LED ribbon and centre-hung screen: rotate sponsor ads with their own graphics
@@ -1960,6 +2044,7 @@ function onModel(g) {
 addEventListener('hashchange', () => { if (skipHash) { skipHash = false; return; } const h = location.hash.slice(1); if (byId[h]) sitAt(byId[h]); else if (h.startsWith('act-')) flyZone(zById[h.slice(4)]); else if (h.startsWith('nr-')) flyNR(nrById[h.slice(3)]); else if (!h && mode === 'seat') goHome(); });
 
 renderer.setAnimationLoop(now => {
+  { const o = THREE.MathUtils.clamp((24 - camera.position.y) / 8, 0, 1); roof.visible = o > 0.01; roofMat.opacity = o; roofMat.depthWrite = o > 0.99; }
   updateLights(now);
   if (anim) anim(now);
   else if (mode === 'seat') {
