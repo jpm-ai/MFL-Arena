@@ -142,11 +142,40 @@ button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:7
 .embed #card{max-height:calc(100% - var(--dock) - 28px);overflow:auto}
 @media (max-width:760px){.embed{--dock:112px}.embed #feat{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:42%;overflow-x:auto}.embed .fside{grid-template-rows:1fr 1fr}.embed #card{top:auto;bottom:calc(var(--dock) + 10px);max-height:calc(100% - var(--dock) - 20px)}}
 </style>
+<style>
+/* phones: the full menu folds into a bottom sheet, and the info card stays small */
+#sheetT{display:none}
+@media (max-width:760px), (max-height:500px){
+  html:not(.embed) #panel{max-height:64%}
+  html:not(.embed) #sheetT{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;font-weight:700}
+  html:not(.embed) #sheetT::after{content:'▴';font-size:14px}
+  html:not(.embed) #panel.open #sheetT::after{content:'▾'}
+  html:not(.embed) #panel:not(.open){overflow:hidden}
+  html:not(.embed) #panel:not(.open)>:not(#sheetT){display:none}
+  #panel.open~#card{display:none!important}
+  html:not(.embed) #card{bottom:88px}
+  #card{padding:10px 52px 10px 12px;border-radius:10px}
+  #card .big{font-size:21px;line-height:1.1}
+  #card .sub{font-size:14px;margin-top:3px}
+  #card .meta{font-size:13px;margin-top:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #card.full .meta{display:block}
+  #card #cH{display:none}
+  #card #back{position:absolute;top:8px;right:8px;width:36px;height:36px;margin:0;padding:0;font-size:0;border-radius:8px;display:grid;place-items:center}
+  #card #back::after{content:'✕';font-size:16px;line-height:1}
+  #top{transform-origin:0 0;transform:scale(.82);background:rgba(12,12,13,.72);padding:8px 10px;border-radius:10px}
+}
+/* phones held sideways: the menu bar sits bottom left and the card top right */
+@media (max-height:500px) and (min-width:761px){
+  #top p{display:none}
+  html:not(.embed) #panel{top:auto;bottom:8px;left:8px;right:auto;width:320px;max-height:calc(100% - 16px);padding:10px}
+  html:not(.embed) #card{top:8px;bottom:auto;right:8px;left:auto;width:320px;max-height:calc(100% - 16px);overflow:auto}
+}
+</style>
 <section id="card" aria-live="polite">
   <div class="big" id="cT"></div>
   <div class="sub" id="cS"></div>
   <div class="meta" id="cM"></div>
-  <div class="meta">Drag to look around · scroll or pinch to zoom</div>
+  <div class="meta" id="cH">Drag to look around · scroll or pinch to zoom</div>
   <button id="back">Back to dollhouse</button>
 </section>
 <div id="tip"></div>
@@ -176,13 +205,20 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0c0c0d);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 600);
 const TARGET = new THREE.Vector3(-2, 0, 0);
+const aspectNow = () => (canvas.clientWidth || innerWidth) / (canvas.clientHeight || innerHeight);
+// portrait phones get a wider lens, so a view shows about as much of the room as it does on a laptop
+const fovFor = f => { const a = aspectNow(); return a >= 1 ? f : Math.min(80, f * (1 + 0.6 * (1 - a))); };
+// on a portrait screen the orbit centre moves toward the camera, which lifts the arena into the middle of the screen
+const homeTarget = () => TARGET.clone().add(new THREE.Vector3(Math.sin(0.45), 0, Math.cos(0.45)).multiplyScalar(14 * Math.max(0, 1 - aspectNow())));
 const homePos = () => {
-  const r = innerWidth < 760 ? 112 : 80, el = 0.74, az = 0.45;
-  return new THREE.Vector3(TARGET.x + r * Math.cos(el) * Math.sin(az), r * Math.sin(el), TARGET.z + r * Math.cos(el) * Math.cos(az));
+  const a = aspectNow(), v = THREE.MathUtils.degToRad(fovFor(40)), h = 2 * Math.atan(Math.tan(v / 2) * a);
+  const r = THREE.MathUtils.clamp(25 / Math.sin(Math.min(v, h) / 2), 80, 150), el = 0.74 + 0.25 * Math.max(0, 1 - a), az = 0.45;
+  const T = homeTarget();
+  return new THREE.Vector3(T.x + r * Math.cos(el) * Math.sin(az), r * Math.sin(el), T.z + r * Math.cos(el) * Math.cos(az));
 };
 camera.position.copy(homePos());
 const controls = new OrbitControls(camera, canvas);
-controls.target.copy(TARGET);
+controls.target.copy(homeTarget());
 controls.enableDamping = true;
 controls.maxPolarAngle = 1.45;
 controls.minDistance = 10;
@@ -608,10 +644,29 @@ if (document.documentElement.classList.contains('embed')) {
   };
   $('back').addEventListener('click', () => mark(''));
 }
+// phones: a "Views & options" bar opens the full menu; picking a view folds it away again
+{
+  Object.assign(ES_EXACT, {'Views & options': 'Vistas y opciones'});
+  const panel = $('panel'), mq = matchMedia('(max-width:760px), (max-height:500px)');
+  const t = document.createElement('button'); t.id = 'sheetT'; t.type = 'button'; t.setAttribute('aria-expanded', 'false'); t.textContent = 'Views & options';
+  panel.prepend(t);
+  const setOpen = o => { panel.classList.toggle('open', o); t.setAttribute('aria-expanded', o); };
+  t.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
+  panel.addEventListener('click', e => {
+    if (!mq.matches || document.documentElement.classList.contains('embed')) return;
+    const b = e.target.closest('button'); if (!b || b === t) return;
+    if (b.closest('#nrl,#quick,#barl,#zl') || ['home', 'spin', 'tko', 'sit'].includes(b.id)) setOpen(false);
+  });
+  $('card').addEventListener('click', e => { if (mq.matches && !e.target.closest('button')) $('card').classList.toggle('full'); });
+  $('back').addEventListener('click', () => $('card').classList.remove('full'));
+}
 function resize() {
   const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
   renderer.setSize(w, h, false);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.aspect = w / h;
+  // resize() first runs before mode and anim exist
+  try { if (mode === 'home' && !anim) camera.fov = fovFor(40); } catch (e) { camera.fov = fovFor(40); }
+  camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
 
@@ -663,6 +718,7 @@ function quatFrom(yaw, pitch) {
   return new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
 }
 function fly(pos, quat, fov, done) {
+  fov = fovFor(fov);
   if (takeover && !tkKeep) endTakeover();
   const p0 = camera.position.clone(), q0 = camera.quaternion.clone(), f0 = camera.fov;
   const dur = reduce ? 1 : 1400, t0 = performance.now();
@@ -690,13 +746,14 @@ function sitAt(s, standing) {
   controls.enabled = false; controls.autoRotate = false; $('spin').setAttribute('aria-pressed', false);
   $('home').setAttribute('aria-pressed', false);
   const yp = yawPitchTo(eye, new THREE.Vector3(...DATA.cage));
-  look.yaw = yp.yaw; look.pitch = yp.pitch; look.fov = s.zone === 'balcony' || s.zone === 'suite' ? 55 : 62;
+  const f0 = s.zone === 'balcony' || s.zone === 'suite' ? 55 : 62;
+  look.yaw = yp.yaw; look.pitch = yp.pitch; look.fov = fovFor(f0);
   labels.forEach(l => l.visible = false);
   zoneLbl.forEach(l => l.visible = false);
   ring.visible = false; $('tip').style.display = 'none';
   pin.position.set(eye.x, eye.y - (s.zone === 'suite' || s.zone === 'walkout' || standing ? 1.6 : 1.1), eye.z);
   pin.visible = false;
-  fly(eye, quatFrom(look.yaw, look.pitch), look.fov, s.zone === 'walkout' && !reduce ? () => walkToStairs(eye) : undefined);
+  fly(eye, quatFrom(look.yaw, look.pitch), f0, s.zone === 'walkout' && !reduce ? () => walkToStairs(eye) : undefined);
   showCard(s);
   if (s.id && !standing && location.hash.slice(1) !== s.id) { skipHash = true; location.hash = s.id; }
   if (!standing) syncSelects(s);
@@ -723,8 +780,8 @@ function goHome() {
   zoneLbl.forEach(l => l.visible = true);
   pin.visible = !!pin.userData.set;
   const pos = homePos();
-  const m = new THREE.Matrix4().lookAt(pos, TARGET, new THREE.Vector3(0, 1, 0));
-  fly(pos, new THREE.Quaternion().setFromRotationMatrix(m), 40, () => { controls.target.copy(TARGET); controls.enabled = true; controls.update(); });
+  const T = homeTarget(), m = new THREE.Matrix4().lookAt(pos, T, new THREE.Vector3(0, 1, 0));
+  fly(pos, new THREE.Quaternion().setFromRotationMatrix(m), 40, () => { controls.target.copy(T); controls.enabled = true; controls.update(); });
   if (location.hash.length > 1) { skipHash = true; location.hash = ''; }
 }
 function showCard(s) {
@@ -1358,6 +1415,8 @@ function cageTour() {
   const pads = padStops.slice().sort((a, b) => Math.atan2(a.dir.z, a.dir.x) - Math.atan2(b.dir.z, b.dir.x));
   const stops = [{kind: 'canvas'}, ...canvasStops.map((c, k) => ({kind: 'mat', n: k + 1, ...c})), ...pads.map((p, k) => ({kind: 'pad', n: k + 1, ...p}))];
   const up = new THREE.Vector3(0, 1, 0);
+  // on a portrait phone the camera steps back so each spot fits the narrow screen
+  const k = 1 + 1.2 * Math.max(0, 1 - aspectNow());
   let i = 0;
   $('cT').textContent = 'Cage sponsor tour';
   $('cM').textContent = 'Every sponsor spot in the cage, one after another. Press Back to dollhouse to stop.';
@@ -1366,9 +1425,9 @@ function cageTour() {
     if (mode !== 'tour') return;
     const s = stops[i % stops.length];
     let pos, tgt;
-    if (s.kind === 'canvas') { pos = new THREE.Vector3(0.01, 8.5, 3.2); tgt = new THREE.Vector3(0, 0.9, 0); $('cS').textContent = 'Canvas · centre logo'; }
-    else if (s.kind === 'mat') { tgt = s.at; pos = s.at.clone().addScaledVector(s.dir, -Math.min(2.2, s.at.length())); pos.y = 2.8; $('cS').textContent = `Canvas logo ${s.n} of ${canvasStops.length}`; }
-    else { tgt = s.at; pos = s.at.clone().addScaledVector(s.dir, -3.4); pos.y = 2.2; $('cS').textContent = `Post pad ${s.n} of ${pads.length} · inside face`; }
+    if (s.kind === 'canvas') { pos = new THREE.Vector3(0.01, 8.5 * k, 3.2 * k); tgt = new THREE.Vector3(0, 0.9, 0); $('cS').textContent = 'Canvas · centre logo'; }
+    else if (s.kind === 'mat') { tgt = s.at; pos = s.at.clone().addScaledVector(s.dir, -Math.min(2.2, s.at.length()) * k); pos.y = 2.8 + (k - 1) * 1.5; $('cS').textContent = `Canvas logo ${s.n} of ${canvasStops.length}`; }
+    else { tgt = s.at; pos = s.at.clone().addScaledVector(s.dir, -3.4 * Math.min(k, 1.6)); pos.y = 2.2; $('cS').textContent = `Post pad ${s.n} of ${pads.length} · inside face`; }
     const m = new THREE.Matrix4().lookAt(pos, tgt, up);
     fly(pos, new THREE.Quaternion().setFromRotationMatrix(m), 50, () => { tourTimer = setTimeout(() => { i++; step(); }, 1800); });
   };
